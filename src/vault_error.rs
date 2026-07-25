@@ -1,3 +1,5 @@
+use crate::cell::ValueType;
+
 #[derive(Debug, thiserror::Error)]
 pub enum KeyValueError {
     #[error("{key:?} not found")]
@@ -27,6 +29,19 @@ pub enum CellError {
 }
 
 #[derive(Debug, thiserror::Error)]
+pub enum SchemaError {
+    #[error("Expected row of length {expected}, got {actual}")]
+    InvalidRowLength { expected: usize, actual: usize },
+    #[error("Expected {expected} data, got {actual} data")]
+    InvalidColType {
+        expected: ValueType,
+        actual: ValueType,
+    },
+    #[error("Invalid length, ")]
+    InvalidKey,
+}
+
+#[derive(Debug, thiserror::Error)]
 pub enum VaultError {
     #[error("IO error: {0}")]
     Io(#[from] std::io::Error),
@@ -38,4 +53,6 @@ pub enum VaultError {
     KeyValueError(#[from] KeyValueError),
     #[error("CellError: {0}")]
     CellError(#[from] CellError),
+    #[error("SchemaError: {0}")]
+    SchemaError(#[from] SchemaError),
 }

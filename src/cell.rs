@@ -1,11 +1,35 @@
 use crate::vault_error::{CellError, VaultError};
+use std::fmt::Display;
 
 pub enum CellType {
     TypeI64(i64),
     TypeStr(String),
 }
+
+#[derive(Debug, PartialEq, Clone)]
+pub enum ValueType {
+    TypeI64,
+    TypeStr,
+}
+
+impl Display for ValueType {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ValueType::TypeI64 => write!(f, "64 bit integer"),
+            ValueType::TypeStr => write!(f, "string"),
+        }
+    }
+}
+impl CellType {
+    pub fn get_type(&self) -> &ValueType {
+        match &self {
+            Self::TypeI64(_) => &ValueType::TypeI64,
+            Self::TypeStr(_) => &ValueType::TypeStr,
+        }
+    }
+}
 pub struct Cell {
-    value: CellType,
+    pub value: CellType,
 }
 impl Cell {
     pub fn new(value: CellType) -> Self {
@@ -22,8 +46,8 @@ impl Cell {
             }
         }
     }
-    pub fn decode(&mut self, data: Vec<u8>) -> Result<Vec<u8>, VaultError> {
-        match &self.value {
+    pub fn decode(expected:&CellType, data: Vec<u8>) -> Result<(Self, Vec<u8>), VaultError> {
+        match expected {
             CellType::TypeI64(_) => {
                 if data.len() < 8 {
                     return Err(VaultError::CellError(CellError::DataShortage {
@@ -31,8 +55,9 @@ impl Cell {
                         actual: data.len(),
                     }));
                 }
-                self.value = CellType::TypeI64(i64::from_le_bytes(data[0..8].try_into().unwrap()));
-                Ok(data[8..].to_vec())
+                let val = CellType::TypeI64(i64::from_le_bytes(data[0..8].try_into().unwrap()));
+                let rest = data[8..].to_vec();
+                Ok((Self::new(val), rest))
             }
             CellType::TypeStr(_) => {
                 if data.len() < 4 {
@@ -48,11 +73,10 @@ impl Cell {
                         actual: data.len(),
                     }));
                 }
-                self.value = CellType::TypeStr(
-                    String::from_utf8(data[4..4 + size].to_vec())
-                        .map_err(|_| VaultError::CellError(CellError::InvalidUTF8))?,
-                );
-                Ok(data[4 + size..].to_vec())
+                let val = String::from_utf8(data[4..4 + size].to_vec())
+                    .map_err(|_| VaultError::CellError(CellError::InvalidUTF8))?;
+                let rest = data[size + 4..].to_vec();
+                Ok((Cell::new(CellType::TypeStr(val)), rest))
             }
         }
     }
