@@ -5,6 +5,11 @@ use crate::vault_error::VaultError;
 use std::collections::HashMap;
 use std::io::ErrorKind;
 
+pub enum UpdateMode {
+    Insert,
+    Update,
+    Upsert,
+}
 pub struct KeyValue {
     memory: HashMap<Vec<u8>, Vec<u8>>,
     log: Log,
@@ -66,23 +71,53 @@ impl KeyValue {
                 key,
             }))
     }
-    pub fn set(&mut self, key: Vec<u8>, value: Vec<u8>) -> Result<bool, VaultError> {
+    pub fn set_ex(
+        &mut self,
+        key: Vec<u8>,
+        value: Vec<u8>,
+        mode: UpdateMode,
+    ) -> Result<bool, VaultError> {
         let k = key.clone();
-        match self.memory.entry(key) {
-            std::collections::hash_map::Entry::Occupied(mut entry) => {
-                if entry.get() == &value {
-                    Ok(false)
-                } else {
+        match mode {
+            UpdateMode::Insert => match self.memory.entry(key) {
+                std::collections::hash_map::Entry::Occupied(_) => Ok(false),
+                std::collections::hash_map::Entry::Vacant(entry) => {
                     self.log.write(&Entry::new(&k, &value, false))?;
                     entry.insert(value);
                     Ok(true)
                 }
-            }
-            std::collections::hash_map::Entry::Vacant(entry) => {
-                self.log.write(&Entry::new(&k, &value, false))?;
-                entry.insert(value);
-                Ok(true)
-            }
+            },
+            UpdateMode::Update => match self.memory.entry(key) {
+                std::collections::hash_map::Entry::Occupied(mut entry) => {
+                    if entry.get() == &value {
+                        Ok(false)
+                    } else {
+                        self.log.write(&Entry::new(&k, &value, false))?;
+                        entry.insert(value);
+                        Ok(true)
+                    }
+                }
+                std::collections::hash_map::Entry::Vacant(_) => Ok(false),
+            },
+            UpdateMode::Upsert => match self.memory.entry(key) {
+                std::collections::hash_map::Entry::Occupied(mut entry) => {
+                    if entry.get() == &value {
+                        Ok(false)
+                    } else {
+                        self.log.write(&Entry::new(&k, &value, false))?;
+                        entry.insert(value);
+                        Ok(true)
+                    }
+                }
+                std::collections::hash_map::Entry::Vacant(entry) => {
+                    self.log.write(&Entry::new(&k, &value, false))?;
+                    entry.insert(value);
+                    Ok(true)
+                }
+            },
         }
+    }
+    pub fn set(&mut self, key: Vec<u8>, value: Vec<u8>) -> Result<bool, VaultError> {
+        self.set_ex(key, value, UpdateMode::Upsert)
     }
 }
