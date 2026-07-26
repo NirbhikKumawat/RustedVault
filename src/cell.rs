@@ -1,6 +1,7 @@
 use crate::vault_error::{CellError, VaultError};
 use std::fmt::Display;
 
+#[derive(PartialEq, Debug)]
 pub enum CellType {
     TypeI64(i64),
     TypeStr(String),
@@ -28,6 +29,7 @@ impl CellType {
         }
     }
 }
+#[derive(PartialEq, Debug)]
 pub struct Cell {
     pub value: CellType,
 }
@@ -46,9 +48,9 @@ impl Cell {
             }
         }
     }
-    pub fn decode(expected:&CellType, data: Vec<u8>) -> Result<(Self, Vec<u8>), VaultError> {
+    pub fn decode(expected: &ValueType, data: Vec<u8>) -> Result<(Self, Vec<u8>), VaultError> {
         match expected {
-            CellType::TypeI64(_) => {
+            ValueType::TypeI64 => {
                 if data.len() < 8 {
                     return Err(VaultError::CellError(CellError::DataShortage {
                         expected: 8,
@@ -59,7 +61,7 @@ impl Cell {
                 let rest = data[8..].to_vec();
                 Ok((Self::new(val), rest))
             }
-            CellType::TypeStr(_) => {
+            ValueType::TypeStr => {
                 if data.len() < 4 {
                     return Err(VaultError::CellError(CellError::DataShortage {
                         expected: 4,

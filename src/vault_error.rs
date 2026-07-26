@@ -42,6 +42,16 @@ pub enum SchemaError {
 }
 
 #[derive(Debug, thiserror::Error)]
+pub enum EncodingError {
+    #[error("Trailing garbage in decoded key")]
+    TrailingKeyGarbage,
+    #[error("Trailing garbage in decoded value")]
+    TrailingValueGarbage,
+    #[error("Some Cell data is missing")]
+    MissingCellData,
+}
+
+#[derive(Debug, thiserror::Error)]
 pub enum VaultError {
     #[error("IO error: {0}")]
     Io(#[from] std::io::Error),
@@ -55,4 +65,6 @@ pub enum VaultError {
     CellError(#[from] CellError),
     #[error("SchemaError: {0}")]
     SchemaError(#[from] SchemaError),
+    #[error("EncodingError: {0}")]
+    EncodingError(#[from] EncodingError),
 }
