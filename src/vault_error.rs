@@ -52,6 +52,20 @@ pub enum EncodingError {
 }
 
 #[derive(Debug, thiserror::Error)]
+pub enum ParsingError {
+    #[error("Expected semicolon at the end of statement")]
+    ExpectedSemicolon,
+    #[error("Invalid character {character} in the integer")]
+    InvalidIntegerCharacter { character: char },
+    #[error("Invalid integer value")]
+    InvalidIntegerValue,
+    #[error("Unterminated string")]
+    UnterminatedString,
+    #[error("Unrecognized character {character} ")]
+    UnrecognizedCharacter { character: char },
+}
+
+#[derive(Debug, thiserror::Error)]
 pub enum VaultError {
     #[error("IO error: {0}")]
     Io(#[from] std::io::Error),
@@ -67,4 +81,6 @@ pub enum VaultError {
     SchemaError(#[from] SchemaError),
     #[error("EncodingError: {0}")]
     EncodingError(#[from] EncodingError),
+    #[error("ParsingError: {0}")]
+    ParsingError(#[from] ParsingError),
 }
