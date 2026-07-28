@@ -4,12 +4,16 @@ use crate::vault_error::{EncodingError, SchemaError, VaultError};
 pub struct Row {
     value: Vec<Option<Cell>>,
 }
+#[derive(PartialEq, Debug)]
 pub struct Column {
     name: String,
     col_type: ValueType,
 }
 
 impl Column {
+    pub fn new(name: String, col_type: ValueType) -> Self {
+        Self { name, col_type }
+    }
     pub fn col_type(&self) -> &ValueType {
         &self.col_type
     }

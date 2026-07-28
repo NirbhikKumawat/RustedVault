@@ -1,5 +1,7 @@
 use crate::vault_error::{ParsingError, VaultError};
+use std::fmt::Display;
 
+#[derive(Debug, PartialEq)]
 pub enum Keyword {
     SELECT,
     FROM,
@@ -8,11 +10,41 @@ pub enum Keyword {
     INTO,
     UPDATE,
     DELETE,
+    CREATE,
+    TABLE,
+    VALUES,
+    SET,
+    PRIMARY,
+    KEY,
 }
+impl Display for Keyword {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let s = match self {
+            Keyword::SELECT => "SELECT",
+            Keyword::FROM => "FROM",
+            Keyword::WHERE => "WHERE",
+            Keyword::INSERT => "INSERT",
+            Keyword::INTO => "INTO",
+            Keyword::UPDATE => "UPDATE",
+            Keyword::DELETE => "DELETE",
+            Keyword::CREATE => "CREATE",
+            Keyword::TABLE => "TABLE",
+            Keyword::VALUES => "VALUES",
+            Keyword::SET => "SET",
+            Keyword::PRIMARY => "PRIMARY",
+            Keyword::KEY => "KEY",
+        };
+        write!(f, "{}", s)
+    }
+}
+
+#[derive(Debug, PartialEq)]
 pub enum Token {
     Equal,
     Comma,
     Semicolon,
+    LParen,
+    RParen,
     Identifier(String),
     String(String),
     Integer(i64),
@@ -25,8 +57,9 @@ pub struct Lexer {
     col: usize,
 }
 
+#[derive(Debug)]
 pub struct SpannedToken {
-    kind: Token,
+    pub(crate) kind: Token,
     line: usize,
     col: usize,
 }
@@ -138,6 +171,12 @@ impl Lexer {
             "into" => Ok((Token::Keyword(Keyword::INTO), start_line, start_col)),
             "update" => Ok((Token::Keyword(Keyword::UPDATE), start_line, start_col)),
             "delete" => Ok((Token::Keyword(Keyword::DELETE), start_line, start_col)),
+            "create" => Ok((Token::Keyword(Keyword::CREATE), start_line, start_col)),
+            "table" => Ok((Token::Keyword(Keyword::TABLE), start_line, start_col)),
+            "values" => Ok((Token::Keyword(Keyword::VALUES), start_line, start_col)),
+            "set" => Ok((Token::Keyword(Keyword::SET), start_line, start_col)),
+            "primary" => Ok((Token::Keyword(Keyword::PRIMARY), start_line, start_col)),
+            "key" => Ok((Token::Keyword(Keyword::KEY), start_line, start_col)),
             _ => Ok((Token::Identifier(result), start_line, start_col)),
         }
     }
@@ -158,6 +197,22 @@ impl Lexer {
                 b',' => {
                     tokens.push(SpannedToken {
                         kind: Token::Comma,
+                        line: self.line,
+                        col: self.col,
+                    });
+                    self.advance();
+                }
+                b'(' => {
+                    tokens.push(SpannedToken {
+                        kind: Token::LParen,
+                        line: self.line,
+                        col: self.col,
+                    });
+                    self.advance();
+                }
+                b')' => {
+                    tokens.push(SpannedToken {
+                        kind: Token::RParen,
                         line: self.line,
                         col: self.col,
                     });
