@@ -1,12 +1,19 @@
 use crate::cell::{Cell, ValueType};
 use crate::vault_error::{EncodingError, SchemaError, VaultError};
+use serde::{Deserialize, Serialize};
 
+#[derive(Debug, PartialEq, Clone)]
 pub struct Row {
-    value: Vec<Option<Cell>>,
+    pub(crate) value: Vec<Option<Cell>>,
 }
-#[derive(PartialEq, Debug)]
+impl Row {
+    pub fn new(value: Vec<Option<Cell>>) -> Self {
+        Self { value }
+    }
+}
+#[derive(PartialEq, Debug, Serialize, Deserialize, Clone)]
 pub struct Column {
-    name: String,
+    pub(crate) name: String,
     col_type: ValueType,
 }
 
@@ -18,12 +25,16 @@ impl Column {
         &self.col_type
     }
 }
+#[derive(Serialize, Deserialize, Clone)]
 pub struct Schema {
     table: String,
-    cols: Vec<Column>,
-    pkey: Vec<usize>,
+    pub(crate) cols: Vec<Column>,
+    pub(crate) pkey: Vec<usize>,
 }
 impl Schema {
+    pub fn new(table: String, cols: Vec<Column>, pkey: Vec<usize>) -> Self {
+        Self { table, cols, pkey }
+    }
     pub fn new_row(&self) -> Row {
         let value = (0..self.cols.len()).map(|_| None).collect();
         Row { value }

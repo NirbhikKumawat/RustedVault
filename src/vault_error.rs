@@ -85,6 +85,20 @@ pub enum ParsingError {
 }
 
 #[derive(Debug, thiserror::Error)]
+pub enum DatabaseError {
+    #[error("Column {column} not found ")]
+    ColumnNotFound { column: String },
+    #[error("Table {table} already exists")]
+    TableAlreadyExists { table: String },
+    #[error("Invalid number of primary keys")]
+    InvalidPKey,
+    #[error("Not a primary key")]
+    NotAPrimaryKey,
+    #[error("Primary key shouldn't be updated")]
+    PrimaryKeyUpdate,
+}
+
+#[derive(Debug, thiserror::Error)]
 pub enum VaultError {
     #[error("IO error: {0}")]
     Io(#[from] std::io::Error),
@@ -102,4 +116,8 @@ pub enum VaultError {
     EncodingError(#[from] EncodingError),
     #[error("ParsingError: {0}")]
     ParsingError(#[from] ParsingError),
+    #[error("JSON error: {0}")]
+    Json(#[from] serde_json::Error),
+    #[error("Database error: {0}")]
+    DatabaseError(#[from] DatabaseError),
 }

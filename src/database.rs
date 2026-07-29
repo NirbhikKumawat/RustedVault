@@ -1,13 +1,33 @@
 use crate::key_value::{KeyValue, UpdateMode};
-use crate::row::{Row, Schema};
-use crate::vault_error::VaultError;
+use crate::parser::{NamedCell, StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate};
+use crate::row::{Column, Row, Schema};
+use crate::vault_error::{DatabaseError, SchemaError, VaultError};
+use std::collections::HashMap;
 
 pub struct Database {
     kv: KeyValue,
+    tables: HashMap<String, Schema>,
+}
+pub struct SQLResult {
+    updated: usize,
+    header: Vec<String>,
+    values: Vec<Row>,
+}
+impl SQLResult {
+    pub fn new(updated: usize, header: Vec<String>, values: Vec<Row>) -> Self {
+        Self {
+            updated,
+            header,
+            values,
+        }
+    }
 }
 impl Database {
     pub fn new(kv: KeyValue) -> Self {
-        Self { kv }
+        Self {
+            kv,
+            tables: HashMap::new(),
+        }
     }
     pub fn open(&mut self) -> Result<(), VaultError> {
         self.kv.open()
@@ -15,11 +35,11 @@ impl Database {
     pub fn close(&mut self) -> Result<(), VaultError> {
         self.kv.close()
     }
-    pub fn select(&self, schema: &Schema, row: &mut Row) -> Result<bool, VaultError> {
+    pub fn select(&self, schema: &Schema, row: &mut Row) -> Result<(), VaultError> {
         let key = row.encode_key(schema)?;
         let val = self.kv.get(key)?;
         row.decode_value(schema, val)?;
-        Ok(true)
+        Ok(())
     }
     pub fn insert(&mut self, schema: &Schema, row: &Row) -> Result<bool, VaultError> {
         let key = row.encode_key(schema)?;
@@ -40,5 +60,136 @@ impl Database {
         let key = row.encode_key(schema)?;
         self.kv.delete(key)?;
         Ok(true)
+    }
+    fn get_schema(&mut self, table: String) -> Result<Schema, VaultError> {
+        if !self.tables.contains_key(&table) {
+            let mut key = "@schema_".as_bytes().to_vec();
+            key.extend(table.as_bytes());
+            let val = self.kv.get(key)?;
+            let schema: Schema = serde_json::from_slice(val.as_slice())?;
+            self.tables.insert(table.clone(), schema);
+        }
+        let schema = self.tables[&table].clone();
+        Ok(schema)
+    }
+    fn lookup_columns(cols: &Vec<Column>, names: &Vec<String>) -> Result<Vec<usize>, VaultError> {
+        let mut indices = Vec::with_capacity(cols.len());
+        for name in names {
+            if let Some(idx) = cols.iter().position(|x| x.name == *name) {
+                indices.push(idx);
+            } else {
+                return Err(VaultError::DatabaseError(DatabaseError::ColumnNotFound {
+                    column: name.to_string(),
+                }));
+            }
+        }
+        Ok(indices)
+    }
+    fn make_pkey(schema: &Schema, pkey: &Vec<NamedCell>) -> Result<Row, VaultError> {
+        if pkey.len() != schema.pkey.len() {
+            return Err(VaultError::DatabaseError(DatabaseError::InvalidPKey));
+        }
+        let mut row = schema.new_row();
+        for key in schema.pkey.iter() {
+            let col = &schema.cols[*key];
+            if let Some(idx) = pkey.iter().position(|expr| {
+                expr.column == col.name && expr.value.value.get_type() == col.col_type()
+            }) {
+                row.value[*key] = Some(pkey[idx].value.clone());
+            } else {
+                return Err(VaultError::DatabaseError(DatabaseError::NotAPrimaryKey));
+            }
+        }
+        Ok(row)
+    }
+    fn exec_select(&mut self, stmt: StmtSelect) -> Result<Vec<Row>, VaultError> {
+        let schema = self.get_schema(stmt.table)?;
+        let indices = Self::lookup_columns(&schema.cols, &stmt.cols)?;
+        let mut row = Self::make_pkey(&schema, &stmt.keys)?;
+        self.select(&schema, &mut row)?;
+        let mut rf = Vec::with_capacity(indices.len());
+        for i in indices {
+            rf.push(row.value[i].take());
+        }
+
+        Ok(vec![Row::new(rf)])
+    }
+    fn exec_insert(&mut self, stmt: StmtInsert) -> Result<usize, VaultError> {
+        let schema = self.get_schema(stmt.table)?;
+        if schema.cols.len() != stmt.vals.len() {
+            return Err(VaultError::SchemaError(SchemaError::InvalidRowLength {
+                expected: schema.cols.len(),
+                actual: stmt.vals.len(),
+            }));
+        }
+        let mut row = schema.new_row();
+        for (i, val) in stmt.vals.into_iter().enumerate() {
+            let col = &schema.cols[i];
+            if val.value.get_type() != col.col_type() {
+                return Err(VaultError::SchemaError(SchemaError::InvalidColType {
+                    expected: col.col_type().clone(),
+                    actual: val.value.get_type().clone(),
+                }));
+            }
+            row.value[i] = Some(val);
+        }
+        if self.insert(&schema, &row)? {
+            Ok(1)
+        } else {
+            Ok(0)
+        }
+    }
+    fn fill_non_pkey(
+        schema: &Schema,
+        updates: &Vec<NamedCell>,
+        row: &mut Row,
+    ) -> Result<(), VaultError> {
+        for update in updates {
+            if let Some(idx) = schema.cols.iter().position(|expr| {
+                expr.name == update.column && expr.col_type() == update.value.value.get_type()
+            }) {
+                if schema.pkey.contains(&idx) {
+                    return Err(VaultError::DatabaseError(DatabaseError::PrimaryKeyUpdate));
+                }
+                row.value[idx] = Some(update.value.clone());
+            } else {
+                return Err(VaultError::DatabaseError(DatabaseError::ColumnNotFound {
+                    column: update.column.clone(),
+                }));
+            }
+        }
+        Ok(())
+    }
+    fn exec_update(&mut self, stmt: StmtUpdate) -> Result<usize, VaultError> {
+        let schema = self.get_schema(stmt.table)?;
+        let mut row = Self::make_pkey(&schema, &stmt.keys)?;
+        self.select(&schema, &mut row)?;
+        Self::fill_non_pkey(&schema, &stmt.vals, &mut row)?;
+        if self.update(&schema, &row)? {
+            Ok(1)
+        } else {
+            Ok(0)
+        }
+    }
+    fn exec_delete(&mut self, stmt: StmtDelete) -> Result<usize, VaultError> {
+        let schema = self.get_schema(stmt.table)?;
+        let row = Self::make_pkey(&schema, &stmt.keys)?;
+        let deleted = self.delete(&schema, &row)?;
+        if deleted { Ok(1) } else { Ok(0) }
+    }
+    fn exec_create_table(&mut self, stmt: StmtCreateTable) -> Result<usize, VaultError> {
+        if let Ok(_) = self.get_schema(stmt.table.clone()) {
+            return Err(VaultError::DatabaseError(
+                DatabaseError::TableAlreadyExists { table: stmt.table },
+            ));
+        }
+        let mut key = "@schema_".as_bytes().to_vec();
+        key.extend(stmt.table.clone().as_bytes());
+        let pkeys = Self::lookup_columns(&stmt.cols, &stmt.pkeys)?;
+        let schema = Schema::new(stmt.table, stmt.cols, pkeys);
+        let sch = serde_json::to_string(&schema)?;
+
+        self.kv.set(key, sch.as_bytes().to_vec())?;
+        Ok(0)
     }
 }

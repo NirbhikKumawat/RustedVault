@@ -1,13 +1,14 @@
 use crate::vault_error::{CellError, VaultError};
+use serde::{Deserialize, Serialize};
 use std::fmt::Display;
 
-#[derive(PartialEq, Debug)]
+#[derive(PartialEq, Debug, Serialize, Deserialize, Clone)]
 pub enum CellType {
     TypeI64(i64),
     TypeStr(String),
 }
 
-#[derive(Debug, PartialEq, Clone)]
+#[derive(Debug, PartialEq, Clone, Serialize, Deserialize)]
 pub enum ValueType {
     TypeI64,
     TypeStr,
@@ -29,7 +30,7 @@ impl CellType {
         }
     }
 }
-#[derive(PartialEq, Debug)]
+#[derive(PartialEq, Debug, Serialize, Deserialize, Clone)]
 pub struct Cell {
     pub value: CellType,
 }

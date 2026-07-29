@@ -10,36 +10,36 @@ pub struct Parser {
 
 #[derive(PartialEq, Debug)]
 pub struct NamedCell {
-    column: String,
-    value: Cell,
+    pub(crate) column: String,
+    pub(crate) value: Cell,
 }
 #[derive(Debug, PartialEq)]
 pub struct StmtSelect {
-    table: String,
-    cols: Vec<String>,
-    keys: Vec<NamedCell>,
+    pub(crate) table: String,
+    pub(crate) cols: Vec<String>,
+    pub(crate) keys: Vec<NamedCell>,
 }
 #[derive(Debug, PartialEq)]
 pub struct StmtInsert {
-    table: String,
-    vals: Vec<Cell>,
+    pub(crate) table: String,
+    pub(crate) vals: Vec<Cell>,
 }
 #[derive(Debug, PartialEq)]
 pub struct StmtCreateTable {
-    table: String,
-    cols: Vec<Column>,
-    pkeys: Vec<String>,
+    pub(crate) table: String,
+    pub(crate) cols: Vec<Column>,
+    pub(crate) pkeys: Vec<String>,
 }
 #[derive(Debug, PartialEq)]
 pub struct StmtUpdate {
-    table: String,
-    keys: Vec<NamedCell>,
-    vals: Vec<NamedCell>,
+    pub(crate) table: String,
+    pub(crate) keys: Vec<NamedCell>,
+    pub(crate) vals: Vec<NamedCell>,
 }
 #[derive(Debug, PartialEq)]
 pub struct StmtDelete {
-    table: String,
-    keys: Vec<NamedCell>,
+    pub(crate) table: String,
+    pub(crate) keys: Vec<NamedCell>,
 }
 #[derive(Debug, PartialEq)]
 pub enum Stmts {
