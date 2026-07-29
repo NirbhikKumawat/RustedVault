@@ -1,9 +1,11 @@
 use crate::key_value::{KeyValue, UpdateMode};
-use crate::parser::{NamedCell, StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate};
+use crate::parser::{
+    NamedCell, StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts,
+};
 use crate::row::{Column, Row, Schema};
 use crate::vault_error::{DatabaseError, SchemaError, VaultError};
 use std::collections::HashMap;
-
+#[derive(Debug)]
 pub struct Database {
     kv: KeyValue,
     tables: HashMap<String, Schema>,
@@ -191,5 +193,177 @@ impl Database {
 
         self.kv.set(key, sch.as_bytes().to_vec())?;
         Ok(0)
+    }
+    fn exec_sql(&mut self, stmt: Stmts) -> Result<SQLResult, VaultError> {
+        let mut values = Vec::new();
+        let mut updated = 0;
+        let mut header = Vec::new();
+        match stmt {
+            Stmts::Select(select) => {
+                header = select.cols.clone();
+                values = self.exec_select(select)?;
+            }
+            Stmts::CreateTable(create) => {
+                updated = self.exec_create_table(create)?;
+            }
+            Stmts::Delete(delete) => {
+                updated = self.exec_delete(delete)?;
+            }
+            Stmts::Insert(insert) => {
+                updated = self.exec_insert(insert)?;
+            }
+            Stmts::Update(update) => {
+                updated = self.exec_update(update)?;
+            }
+        };
+        Ok(SQLResult::new(updated, header, values))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::lexer::Lexer;
+    use crate::parser::{Parser, Stmts};
+    use std::fs;
+    fn parse_sql(sql: &str) -> Stmts {
+        let mut lexer = Lexer::new(sql);
+        let tokens = lexer.tokenize().expect("Failed to tokenize statement");
+        let mut parser = Parser::new(tokens);
+        parser.parse_stmt().expect("Failed to parse statement")
+    }
+    #[test]
+    fn test_exec_select() {
+        let test_file = "test_db.log";
+        let _ = fs::remove_file(test_file);
+        let kv = KeyValue::new(test_file).unwrap();
+        let mut db = Database::new(kv);
+        db.open().unwrap();
+
+        println!("Database before creating table");
+        println!("{db:?}");
+
+        let create =
+            r#"CREATE TABLE users (id int64, username string, level int64, PRIMARY KEY(id));"#;
+        let stmt = parse_sql(create);
+        match stmt {
+            Stmts::CreateTable(s) => {
+                db.exec_create_table(s).unwrap();
+            }
+            _ => {
+                panic!("Expected Select statement");
+            }
+        }
+
+        db.close().unwrap();
+        db.open().unwrap();
+
+        println!("Database after creating table");
+        println!("{db:?}");
+
+        let insert = r#"INSERT INTO users VALUES (1, "alice", 10);"#;
+        let stmt = parse_sql(insert);
+        match stmt {
+            Stmts::Insert(s) => {
+                db.exec_insert(s).unwrap();
+            }
+            _ => {
+                panic!("Expected Insert statement");
+            }
+        }
+
+        db.close().unwrap();
+        db.open().unwrap();
+
+        println!("Database after inserting alice");
+        println!("{db:?}");
+
+        let insert = r#"INSERT INTO users VALUES (2, "bob", 5);"#;
+        let stmt = parse_sql(insert);
+        match stmt {
+            Stmts::Insert(s) => {
+                db.exec_insert(s).unwrap();
+            }
+            _ => {
+                panic!("Expected Insert statement");
+            }
+        }
+
+        db.close().unwrap();
+        db.open().unwrap();
+
+        println!("Database after inserting bob");
+        println!("{db:?}");
+
+        let select = r#"SELECT id, username, level FROM users WHERE id = 1;"#;
+        let stmt = parse_sql(select);
+        match stmt {
+            Stmts::Select(s) => {
+                db.exec_select(s).unwrap();
+            }
+            _ => {
+                panic!("Expected Select statement");
+            }
+        }
+
+        db.close().unwrap();
+        db.open().unwrap();
+
+        println!("Database after selecting alice");
+        println!("{db:?}");
+
+        let delete = r#"DELETE FROM users WHERE id = 1;"#;
+        let stmt = parse_sql(delete);
+        match stmt {
+            Stmts::Delete(s) => {
+                db.exec_delete(s).unwrap();
+            }
+            _ => {
+                panic!("Expected Delete statement");
+            }
+        }
+
+        db.close().unwrap();
+        db.open().unwrap();
+
+        println!("Database after deleting alice");
+        println!("{db:?}");
+
+        let update = r#"UPDATE users SET username = "robert", level = 99 WHERE id = 2;"#;
+        let stmt = parse_sql(update);
+        match stmt {
+            Stmts::Update(s) => {
+                db.exec_update(s).unwrap();
+            }
+            _ => {
+                panic!("Expected Update statement");
+            }
+        }
+
+        db.close().unwrap();
+        db.open().unwrap();
+
+        println!("Database after updating bob");
+        println!("{db:?}");
+
+        let select = r#"SELECT id, username, level FROM users WHERE id = 2;"#;
+        let stmt = parse_sql(select);
+        match stmt {
+            Stmts::Select(s) => {
+                db.exec_select(s).unwrap();
+            }
+            _ => {
+                panic!("Expected Select statement");
+            }
+        }
+
+        db.close().unwrap();
+        db.open().unwrap();
+
+        println!("Database after selecting robert");
+        println!("{db:?}");
+
+        db.close().unwrap();
+        let _ = fs::remove_file(test_file);
     }
 }

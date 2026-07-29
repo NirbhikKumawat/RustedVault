@@ -130,7 +130,7 @@ impl Lexer {
                     self.advance();
                 }
                 Some(c) => match c {
-                    b' ' | b'\t' | b'\n' | b'\r' | b',' | b';' => break,
+                    b' ' | b'\t' | b'\n' | b'\r' | b',' | b';' | b')' => break,
                     i => {
                         return Err(VaultError::ParsingError(
                             ParsingError::InvalidIntegerCharacter {

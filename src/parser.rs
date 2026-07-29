@@ -71,7 +71,7 @@ impl Parser {
             self.pos += 1;
         }
     }
-    fn parse_stmt(&mut self) -> Result<Stmts, VaultError> {
+    pub fn parse_stmt(&mut self) -> Result<Stmts, VaultError> {
         let result = match self.current() {
             Some(token) => match &token.kind {
                 Token::Keyword(keyword) => match keyword {
@@ -326,7 +326,6 @@ impl Parser {
             _ => Err(VaultError::ParsingError(ParsingError::ExpectedIdentifier)),
         }
     }
-
     fn expect_equal(&mut self) -> Result<NamedCell, VaultError> {
         let column = self.expect_identifier()?;
         match self.current() {
@@ -388,7 +387,6 @@ mod tests {
     fn parse_sql(sql: &str) -> Stmts {
         let mut lexer = Lexer::new(sql);
         let tokens = lexer.tokenize().expect("Failed to tokenize statement");
-        println!("{tokens:?}");
         let mut parser = Parser::new(tokens);
         parser.parse_stmt().expect("Failed to parse statement")
     }

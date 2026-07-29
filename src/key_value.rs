@@ -10,6 +10,7 @@ pub enum UpdateMode {
     Update,
     Upsert,
 }
+#[derive(Debug)]
 pub struct KeyValue {
     memory: HashMap<Vec<u8>, Vec<u8>>,
     log: Log,

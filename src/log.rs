@@ -2,7 +2,7 @@ use crate::entry::Entry;
 use crate::vault_error::{LogError, VaultError};
 use std::fs::{File, OpenOptions};
 use std::io::{Seek, SeekFrom, Write};
-
+#[derive(Debug)]
 pub struct Log {
     filename: String,
     file: File,

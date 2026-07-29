@@ -25,7 +25,7 @@ impl Column {
         &self.col_type
     }
 }
-#[derive(Serialize, Deserialize, Clone)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct Schema {
     table: String,
     pub(crate) cols: Vec<Column>,
@@ -56,16 +56,16 @@ impl Row {
         key.push(0x00);
         self.check_row_length(schema)?;
         for (i, opt_val) in self.value.iter().enumerate() {
-            let val = opt_val
-                .as_ref()
-                .ok_or(VaultError::EncodingError(EncodingError::MissingCellData))?;
-            if val.value.get_type() != &schema.cols[i].col_type {
-                return Err(VaultError::SchemaError(SchemaError::InvalidColType {
-                    actual: val.value.get_type().clone(),
-                    expected: schema.cols[i].col_type.clone(),
-                }));
-            }
             if schema.pkey.contains(&i) {
+                let val = opt_val
+                    .as_ref()
+                    .ok_or(VaultError::EncodingError(EncodingError::MissingCellData))?;
+                if val.value.get_type() != &schema.cols[i].col_type {
+                    return Err(VaultError::SchemaError(SchemaError::InvalidColType {
+                        actual: val.value.get_type().clone(),
+                        expected: schema.cols[i].col_type.clone(),
+                    }));
+                }
                 val.encode(&mut key);
             }
         }
