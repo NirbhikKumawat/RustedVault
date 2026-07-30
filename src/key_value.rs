@@ -2,7 +2,6 @@ use crate::entry::Entry;
 use crate::log::Log;
 use crate::vault_error::KeyValueError;
 use crate::vault_error::VaultError;
-use std::collections::HashMap;
 use std::io::ErrorKind;
 
 pub enum UpdateMode {
@@ -12,31 +11,41 @@ pub enum UpdateMode {
 }
 #[derive(Debug)]
 pub struct KeyValue {
-    memory: HashMap<Vec<u8>, Vec<u8>>,
     log: Log,
+    keys: Vec<Vec<u8>>,
+    vals: Vec<Vec<u8>>,
 }
 impl KeyValue {
     pub fn new(filename: &str) -> Result<Self, VaultError> {
         Ok(Self {
-            memory: HashMap::new(),
             log: Log::new(filename)?,
+            keys: Vec::new(),
+            vals: Vec::new(),
         })
     }
     pub fn open(&mut self) -> Result<(), VaultError> {
         self.log.open()?;
-        self.memory.clear();
+        self.keys.clear();
+        self.vals.clear();
 
         self.log.rewind()?;
 
         loop {
             match self.log.read() {
-                Ok(entry) => {
-                    if entry.deleted {
-                        self.memory.remove(&entry.key);
-                    } else {
-                        self.memory.insert(entry.key, entry.val);
+                Ok(entry) => match self.keys.binary_search(&entry.key) {
+                    Ok(index) => {
+                        if entry.deleted {
+                            self.keys.remove(index);
+                            self.vals.remove(index);
+                        } else {
+                            self.vals[index] = entry.val;
+                        }
                     }
-                }
+                    Err(index) => {
+                        self.keys.insert(index, entry.key);
+                        self.vals.insert(index, entry.val);
+                    }
+                },
                 Err(VaultError::Io(err)) if err.kind() == ErrorKind::UnexpectedEof => {
                     break;
                 }
@@ -53,24 +62,26 @@ impl KeyValue {
         Ok(())
     }
     pub fn delete(&mut self, key: Vec<u8>) -> Result<(), VaultError> {
-        match self.memory.remove(&key) {
-            Some(val) => {
-                let entry = Entry::new(&key, &val, true);
+        match self.keys.binary_search(&key) {
+            Ok(index) => {
+                let entry = Entry::new(&self.keys[index], &self.vals[index], true);
                 self.log.write(&entry)?;
+                self.keys.remove(index);
+                self.vals.remove(index);
                 Ok(())
             }
-            None => Err(VaultError::KeyValueError(KeyValueError::KeyNotFound {
+            Err(_) => Err(VaultError::KeyValueError(KeyValueError::KeyNotFound {
                 key,
             })),
         }
     }
     pub fn get(&self, key: Vec<u8>) -> Result<Vec<u8>, VaultError> {
-        self.memory
-            .get(&key)
-            .cloned()
-            .ok_or(VaultError::KeyValueError(KeyValueError::KeyNotFound {
+        match self.keys.binary_search(&key) {
+            Err(_) => Err(VaultError::KeyValueError(KeyValueError::KeyNotFound {
                 key,
-            }))
+            })),
+            Ok(index) => Ok(self.vals[index].clone()),
+        }
     }
     pub fn set_ex(
         &mut self,
@@ -80,39 +91,41 @@ impl KeyValue {
     ) -> Result<bool, VaultError> {
         let k = key.clone();
         match mode {
-            UpdateMode::Insert => match self.memory.entry(key) {
-                std::collections::hash_map::Entry::Occupied(_) => Ok(false),
-                std::collections::hash_map::Entry::Vacant(entry) => {
+            UpdateMode::Insert => match self.keys.binary_search(&key) {
+                Ok(_) => Ok(false),
+                Err(index) => {
                     self.log.write(&Entry::new(&k, &value, false))?;
-                    entry.insert(value);
+                    self.keys.insert(index, key);
+                    self.vals.insert(index, value);
                     Ok(true)
                 }
             },
-            UpdateMode::Update => match self.memory.entry(key) {
-                std::collections::hash_map::Entry::Occupied(mut entry) => {
-                    if entry.get() == &value {
+            UpdateMode::Update => match self.keys.binary_search(&key) {
+                Err(_) => Ok(false),
+                Ok(index) => {
+                    if self.vals[index] == value {
                         Ok(false)
                     } else {
                         self.log.write(&Entry::new(&k, &value, false))?;
-                        entry.insert(value);
+                        self.vals[index] = value;
                         Ok(true)
                     }
                 }
-                std::collections::hash_map::Entry::Vacant(_) => Ok(false),
             },
-            UpdateMode::Upsert => match self.memory.entry(key) {
-                std::collections::hash_map::Entry::Occupied(mut entry) => {
-                    if entry.get() == &value {
+            UpdateMode::Upsert => match self.keys.binary_search(&key) {
+                Ok(index) => {
+                    if self.vals[index] == value {
                         Ok(false)
                     } else {
                         self.log.write(&Entry::new(&k, &value, false))?;
-                        entry.insert(value);
+                        self.vals[index] = value;
                         Ok(true)
                     }
                 }
-                std::collections::hash_map::Entry::Vacant(entry) => {
+                Err(index) => {
                     self.log.write(&Entry::new(&k, &value, false))?;
-                    entry.insert(value);
+                    self.keys.insert(index, key);
+                    self.vals.insert(index, value);
                     Ok(true)
                 }
             },
