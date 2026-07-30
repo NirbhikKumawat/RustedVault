@@ -1,4 +1,5 @@
 pub mod cell;
+pub mod cli;
 pub mod database;
 pub mod entry;
 pub mod key_value;

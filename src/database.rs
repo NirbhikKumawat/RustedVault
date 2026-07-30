@@ -11,9 +11,9 @@ pub struct Database {
     tables: HashMap<String, Schema>,
 }
 pub struct SQLResult {
-    updated: usize,
-    header: Vec<String>,
-    values: Vec<Row>,
+    pub(crate) updated: usize,
+    pub(crate) header: Vec<String>,
+    pub(crate) values: Vec<Row>,
 }
 impl SQLResult {
     pub fn new(updated: usize, header: Vec<String>, values: Vec<Row>) -> Self {
@@ -194,7 +194,7 @@ impl Database {
         self.kv.set(key, sch.as_bytes().to_vec())?;
         Ok(0)
     }
-    fn exec_sql(&mut self, stmt: Stmts) -> Result<SQLResult, VaultError> {
+    pub fn exec_sql(&mut self, stmt: Stmts) -> Result<SQLResult, VaultError> {
         let mut values = Vec::new();
         let mut updated = 0;
         let mut header = Vec::new();
