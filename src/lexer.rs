@@ -16,6 +16,7 @@ pub enum Keyword {
     SET,
     PRIMARY,
     KEY,
+    AND,
 }
 impl Display for Keyword {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -33,6 +34,7 @@ impl Display for Keyword {
             Keyword::SET => "SET",
             Keyword::PRIMARY => "PRIMARY",
             Keyword::KEY => "KEY",
+            Keyword::AND => "AND",
         };
         write!(f, "{}", s)
     }
@@ -90,6 +92,87 @@ impl Lexer {
             }
             self.pos += 1;
         }
+    }
+    pub fn tokenize(&mut self) -> Result<Vec<SpannedToken>, VaultError> {
+        let mut tokens = Vec::new();
+        while let Some(c) = self.current() {
+            match c {
+                b' ' | b'\t' | b'\r' | b'\n' => self.advance(),
+                b'=' => {
+                    tokens.push(SpannedToken {
+                        kind: Token::Equal,
+                        line: self.line,
+                        col: self.col,
+                    });
+                    self.advance();
+                }
+                b',' => {
+                    tokens.push(SpannedToken {
+                        kind: Token::Comma,
+                        line: self.line,
+                        col: self.col,
+                    });
+                    self.advance();
+                }
+                b'(' => {
+                    tokens.push(SpannedToken {
+                        kind: Token::LParen,
+                        line: self.line,
+                        col: self.col,
+                    });
+                    self.advance();
+                }
+                b')' => {
+                    tokens.push(SpannedToken {
+                        kind: Token::RParen,
+                        line: self.line,
+                        col: self.col,
+                    });
+                    self.advance();
+                }
+                b'0'..=b'9' | b'-' | b'+' => {
+                    let (tok, line, col) = self.read_number()?;
+                    tokens.push(SpannedToken {
+                        kind: tok,
+                        line,
+                        col,
+                    });
+                }
+                b'"' => {
+                    let (tok, line, col) = self.read_string()?;
+                    tokens.push(SpannedToken {
+                        kind: tok,
+                        line,
+                        col,
+                    })
+                }
+                b'a'..=b'z' | b'A'..=b'Z' | b'_' => {
+                    let (tok, line, col) = self.read_identifier()?;
+                    tokens.push(SpannedToken {
+                        kind: tok,
+                        col,
+                        line,
+                    })
+                }
+                b';' => {
+                    tokens.push(SpannedToken {
+                        kind: Token::Semicolon,
+                        line: self.line,
+                        col: self.col,
+                    });
+                    self.advance();
+                    break;
+                }
+                c => {
+                    return Err(VaultError::ParsingError(
+                        ParsingError::UnrecognizedCharacter {
+                            character: c as char,
+                        },
+                    ));
+                }
+            }
+        }
+        Ok(tokens)
     }
     fn read_string(&mut self) -> Result<(Token, usize, usize), VaultError> {
         let start_line = self.line;
@@ -177,89 +260,8 @@ impl Lexer {
             "set" => Ok((Token::Keyword(Keyword::SET), start_line, start_col)),
             "primary" => Ok((Token::Keyword(Keyword::PRIMARY), start_line, start_col)),
             "key" => Ok((Token::Keyword(Keyword::KEY), start_line, start_col)),
+            "and" => Ok((Token::Keyword(Keyword::AND), start_line, start_col)),
             _ => Ok((Token::Identifier(result), start_line, start_col)),
         }
-    }
-
-    pub fn tokenize(&mut self) -> Result<Vec<SpannedToken>, VaultError> {
-        let mut tokens = Vec::new();
-        while let Some(c) = self.current() {
-            match c {
-                b' ' | b'\t' | b'\r' | b'\n' => self.advance(),
-                b'=' => {
-                    tokens.push(SpannedToken {
-                        kind: Token::Equal,
-                        line: self.line,
-                        col: self.col,
-                    });
-                    self.advance();
-                }
-                b',' => {
-                    tokens.push(SpannedToken {
-                        kind: Token::Comma,
-                        line: self.line,
-                        col: self.col,
-                    });
-                    self.advance();
-                }
-                b'(' => {
-                    tokens.push(SpannedToken {
-                        kind: Token::LParen,
-                        line: self.line,
-                        col: self.col,
-                    });
-                    self.advance();
-                }
-                b')' => {
-                    tokens.push(SpannedToken {
-                        kind: Token::RParen,
-                        line: self.line,
-                        col: self.col,
-                    });
-                    self.advance();
-                }
-                b'0'..=b'9' | b'-' | b'+' => {
-                    let (tok, line, col) = self.read_number()?;
-                    tokens.push(SpannedToken {
-                        kind: tok,
-                        line,
-                        col,
-                    });
-                }
-                b'"' => {
-                    let (tok, line, col) = self.read_string()?;
-                    tokens.push(SpannedToken {
-                        kind: tok,
-                        line,
-                        col,
-                    })
-                }
-                b'a'..=b'z' | b'A'..=b'Z' | b'_' => {
-                    let (tok, line, col) = self.read_identifier()?;
-                    tokens.push(SpannedToken {
-                        kind: tok,
-                        col,
-                        line,
-                    })
-                }
-                b';' => {
-                    tokens.push(SpannedToken {
-                        kind: Token::Semicolon,
-                        line: self.line,
-                        col: self.col,
-                    });
-                    self.advance();
-                    break;
-                }
-                c => {
-                    return Err(VaultError::ParsingError(
-                        ParsingError::UnrecognizedCharacter {
-                            character: c as char,
-                        },
-                    ));
-                }
-            }
-        }
-        Ok(tokens)
     }
 }

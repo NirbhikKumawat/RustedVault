@@ -51,6 +51,16 @@ impl Row {
         }
         Ok(())
     }
+    fn validate_type(i: usize, val: &Cell, schema: &Schema) -> Result<(), VaultError> {
+        if val.value.get_type() != &schema.cols[i].col_type {
+            Err(VaultError::SchemaError(SchemaError::InvalidColType {
+                actual: val.value.get_type().clone(),
+                expected: schema.cols[i].col_type.clone(),
+            }))
+        } else {
+            Ok(())
+        }
+    }
     pub fn encode_key(&self, schema: &Schema) -> Result<Vec<u8>, VaultError> {
         let mut key = schema.table.as_bytes().to_vec();
         key.push(0x00);
@@ -60,12 +70,7 @@ impl Row {
                 let val = opt_val
                     .as_ref()
                     .ok_or(VaultError::EncodingError(EncodingError::MissingCellData))?;
-                if val.value.get_type() != &schema.cols[i].col_type {
-                    return Err(VaultError::SchemaError(SchemaError::InvalidColType {
-                        actual: val.value.get_type().clone(),
-                        expected: schema.cols[i].col_type.clone(),
-                    }));
-                }
+                Self::validate_type(i, val, schema)?;
                 val.encode(&mut key);
             }
         }

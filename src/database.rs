@@ -3,27 +3,16 @@ use crate::parser::{
     NamedCell, StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts,
 };
 use crate::row::{Column, Row, Schema};
+pub(crate) use crate::sql_result::SQLResult;
 use crate::vault_error::{DatabaseError, SchemaError, VaultError};
 use std::collections::HashMap;
+
 #[derive(Debug)]
 pub struct Database {
     kv: KeyValue,
     tables: HashMap<String, Schema>,
 }
-pub struct SQLResult {
-    pub(crate) updated: usize,
-    pub(crate) header: Vec<String>,
-    pub(crate) values: Vec<Row>,
-}
-impl SQLResult {
-    pub fn new(updated: usize, header: Vec<String>, values: Vec<Row>) -> Self {
-        Self {
-            updated,
-            header,
-            values,
-        }
-    }
-}
+
 impl Database {
     pub fn new(kv: KeyValue) -> Self {
         Self {
@@ -63,6 +52,30 @@ impl Database {
         self.kv.delete(key)?;
         Ok(true)
     }
+    pub fn exec_sql(&mut self, stmt: Stmts) -> Result<SQLResult, VaultError> {
+        let mut values = Vec::new();
+        let mut updated = 0;
+        let mut header = Vec::new();
+        match stmt {
+            Stmts::Select(select) => {
+                header = select.cols.clone();
+                values = self.exec_select(select)?;
+            }
+            Stmts::CreateTable(create) => {
+                updated = self.exec_create_table(create)?;
+            }
+            Stmts::Delete(delete) => {
+                updated = self.exec_delete(delete)?;
+            }
+            Stmts::Insert(insert) => {
+                updated = self.exec_insert(insert)?;
+            }
+            Stmts::Update(update) => {
+                updated = self.exec_update(update)?;
+            }
+        };
+        Ok(SQLResult::new(updated, header, values))
+    }
     fn get_schema(&mut self, table: String) -> Result<Schema, VaultError> {
         if !self.tables.contains_key(&table) {
             let mut key = "@schema_".as_bytes().to_vec();
@@ -74,7 +87,7 @@ impl Database {
         let schema = self.tables[&table].clone();
         Ok(schema)
     }
-    fn lookup_columns(cols: &Vec<Column>, names: &Vec<String>) -> Result<Vec<usize>, VaultError> {
+    fn lookup_columns(cols: &[Column], names: &Vec<String>) -> Result<Vec<usize>, VaultError> {
         let mut indices = Vec::with_capacity(cols.len());
         for name in names {
             if let Some(idx) = cols.iter().position(|x| x.name == *name) {
@@ -87,7 +100,7 @@ impl Database {
         }
         Ok(indices)
     }
-    fn make_pkey(schema: &Schema, pkey: &Vec<NamedCell>) -> Result<Row, VaultError> {
+    fn make_pkey(schema: &Schema, pkey: &[NamedCell]) -> Result<Row, VaultError> {
         if pkey.len() != schema.pkey.len() {
             return Err(VaultError::DatabaseError(DatabaseError::InvalidPKey));
         }
@@ -104,6 +117,27 @@ impl Database {
         }
         Ok(row)
     }
+    fn fill_non_pkey(
+        schema: &Schema,
+        updates: &Vec<NamedCell>,
+        row: &mut Row,
+    ) -> Result<(), VaultError> {
+        for update in updates {
+            if let Some(idx) = schema.cols.iter().position(|expr| {
+                expr.name == update.column && expr.col_type() == update.value.value.get_type()
+            }) {
+                if schema.pkey.contains(&idx) {
+                    return Err(VaultError::DatabaseError(DatabaseError::PrimaryKeyUpdate));
+                }
+                row.value[idx] = Some(update.value.clone());
+            } else {
+                return Err(VaultError::DatabaseError(DatabaseError::ColumnNotFound {
+                    column: update.column.clone(),
+                }));
+            }
+        }
+        Ok(())
+    }
     fn exec_select(&mut self, stmt: StmtSelect) -> Result<Vec<Row>, VaultError> {
         let schema = self.get_schema(stmt.table)?;
         let indices = Self::lookup_columns(&schema.cols, &stmt.cols)?;
@@ -116,6 +150,7 @@ impl Database {
 
         Ok(vec![Row::new(rf)])
     }
+
     fn exec_insert(&mut self, stmt: StmtInsert) -> Result<usize, VaultError> {
         let schema = self.get_schema(stmt.table)?;
         if schema.cols.len() != stmt.vals.len() {
@@ -141,27 +176,7 @@ impl Database {
             Ok(0)
         }
     }
-    fn fill_non_pkey(
-        schema: &Schema,
-        updates: &Vec<NamedCell>,
-        row: &mut Row,
-    ) -> Result<(), VaultError> {
-        for update in updates {
-            if let Some(idx) = schema.cols.iter().position(|expr| {
-                expr.name == update.column && expr.col_type() == update.value.value.get_type()
-            }) {
-                if schema.pkey.contains(&idx) {
-                    return Err(VaultError::DatabaseError(DatabaseError::PrimaryKeyUpdate));
-                }
-                row.value[idx] = Some(update.value.clone());
-            } else {
-                return Err(VaultError::DatabaseError(DatabaseError::ColumnNotFound {
-                    column: update.column.clone(),
-                }));
-            }
-        }
-        Ok(())
-    }
+
     fn exec_update(&mut self, stmt: StmtUpdate) -> Result<usize, VaultError> {
         let schema = self.get_schema(stmt.table)?;
         let mut row = Self::make_pkey(&schema, &stmt.keys)?;
@@ -180,7 +195,7 @@ impl Database {
         if deleted { Ok(1) } else { Ok(0) }
     }
     fn exec_create_table(&mut self, stmt: StmtCreateTable) -> Result<usize, VaultError> {
-        if let Ok(_) = self.get_schema(stmt.table.clone()) {
+        if self.get_schema(stmt.table.clone()).is_ok() {
             return Err(VaultError::DatabaseError(
                 DatabaseError::TableAlreadyExists { table: stmt.table },
             ));
@@ -193,30 +208,6 @@ impl Database {
 
         self.kv.set(key, sch.as_bytes().to_vec())?;
         Ok(0)
-    }
-    pub fn exec_sql(&mut self, stmt: Stmts) -> Result<SQLResult, VaultError> {
-        let mut values = Vec::new();
-        let mut updated = 0;
-        let mut header = Vec::new();
-        match stmt {
-            Stmts::Select(select) => {
-                header = select.cols.clone();
-                values = self.exec_select(select)?;
-            }
-            Stmts::CreateTable(create) => {
-                updated = self.exec_create_table(create)?;
-            }
-            Stmts::Delete(delete) => {
-                updated = self.exec_delete(delete)?;
-            }
-            Stmts::Insert(insert) => {
-                updated = self.exec_insert(insert)?;
-            }
-            Stmts::Update(update) => {
-                updated = self.exec_update(update)?;
-            }
-        };
-        Ok(SQLResult::new(updated, header, values))
     }
 }
 

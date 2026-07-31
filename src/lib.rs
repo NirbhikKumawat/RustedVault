@@ -7,4 +7,6 @@ pub mod lexer;
 pub mod log;
 pub mod parser;
 pub mod row;
+pub mod sql_result;
+pub mod sql_statements;
 pub mod vault_error;

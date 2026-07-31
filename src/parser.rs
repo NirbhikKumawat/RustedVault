@@ -1,6 +1,9 @@
 use crate::cell::{Cell, CellType, ValueType};
 use crate::lexer::{Keyword, SpannedToken, Token};
 use crate::row::Column;
+pub(crate) use crate::sql_statements::{
+    StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts,
+};
 use crate::vault_error::{ParsingError, VaultError};
 
 pub struct Parser {
@@ -13,42 +16,7 @@ pub struct NamedCell {
     pub(crate) column: String,
     pub(crate) value: Cell,
 }
-#[derive(Debug, PartialEq)]
-pub struct StmtSelect {
-    pub(crate) table: String,
-    pub(crate) cols: Vec<String>,
-    pub(crate) keys: Vec<NamedCell>,
-}
-#[derive(Debug, PartialEq)]
-pub struct StmtInsert {
-    pub(crate) table: String,
-    pub(crate) vals: Vec<Cell>,
-}
-#[derive(Debug, PartialEq)]
-pub struct StmtCreateTable {
-    pub(crate) table: String,
-    pub(crate) cols: Vec<Column>,
-    pub(crate) pkeys: Vec<String>,
-}
-#[derive(Debug, PartialEq)]
-pub struct StmtUpdate {
-    pub(crate) table: String,
-    pub(crate) keys: Vec<NamedCell>,
-    pub(crate) vals: Vec<NamedCell>,
-}
-#[derive(Debug, PartialEq)]
-pub struct StmtDelete {
-    pub(crate) table: String,
-    pub(crate) keys: Vec<NamedCell>,
-}
-#[derive(Debug, PartialEq)]
-pub enum Stmts {
-    Select(StmtSelect),
-    Insert(StmtInsert),
-    CreateTable(StmtCreateTable),
-    Update(StmtUpdate),
-    Delete(StmtDelete),
-}
+
 impl NamedCell {
     pub fn new(column: String, value: Cell) -> NamedCell {
         NamedCell { column, value }
@@ -110,38 +78,42 @@ impl Parser {
         let keys = self.parse_where()?;
         Ok(StmtSelect { table, cols, keys })
     }
-    fn parse_insert(&mut self) -> Result<StmtInsert, VaultError> {
-        self.expect_keyword(Keyword::INSERT)?;
-        self.expect_keyword(Keyword::INTO)?;
-        let table = self.expect_identifier()?;
-        self.expect_keyword(Keyword::VALUES)?;
+    fn expect_lparen(&mut self) -> Result<(), VaultError> {
         match self.current() {
             Some(SpannedToken {
                 kind: Token::LParen,
                 ..
             }) => {
                 self.advance();
+                Ok(())
             }
-            _ => {
-                return Err(VaultError::ParsingError(ParsingError::ExpectedToken {
-                    tok: "(".to_string(),
-                }));
-            }
+            _ => Err(VaultError::ParsingError(ParsingError::ExpectedToken {
+                tok: "(".to_string(),
+            })),
         }
-        let vals = self.expect_comma_lists(Self::expect_value)?;
+    }
+    fn expect_rparen(&mut self) -> Result<(), VaultError> {
         match self.current() {
             Some(SpannedToken {
                 kind: Token::RParen,
                 ..
             }) => {
                 self.advance();
+                Ok(())
             }
-            _ => {
-                return Err(VaultError::ParsingError(ParsingError::ExpectedToken {
-                    tok: ")".to_string(),
-                }));
-            }
+            _ => Err(VaultError::ParsingError(ParsingError::ExpectedToken {
+                tok: ")".to_string(),
+            })),
         }
+    }
+    fn parse_insert(&mut self) -> Result<StmtInsert, VaultError> {
+        self.expect_keyword(Keyword::INSERT)?;
+        self.expect_keyword(Keyword::INTO)?;
+        let table = self.expect_identifier()?;
+        self.expect_keyword(Keyword::VALUES)?;
+        self.expect_lparen()?;
+        let vals = self.expect_comma_lists(Self::expect_value)?;
+        self.expect_rparen()?;
         Ok(StmtInsert { table, vals })
     }
     fn parse_update(&mut self) -> Result<StmtUpdate, VaultError> {
@@ -212,34 +184,10 @@ impl Parser {
     }
     fn expect_primary_key(&mut self) -> Result<Vec<String>, VaultError> {
         self.expect_keyword(Keyword::KEY)?;
-        match self.current() {
-            Some(SpannedToken {
-                kind: Token::LParen,
-                ..
-            }) => {
-                self.advance();
-            }
-            _ => {
-                return Err(VaultError::ParsingError(ParsingError::ExpectedToken {
-                    tok: "(".to_string(),
-                }));
-            }
-        }
+        self.expect_lparen()?;
 
         let pkeys = self.expect_comma_lists(Self::expect_identifier)?;
-        match self.current() {
-            Some(SpannedToken {
-                kind: Token::RParen,
-                ..
-            }) => {
-                self.advance();
-            }
-            _ => {
-                return Err(VaultError::ParsingError(ParsingError::ExpectedToken {
-                    tok: ")".to_string(),
-                }));
-            }
-        }
+        self.expect_rparen()?;
         Ok(pkeys)
     }
     fn parse_create_table(&mut self) -> Result<StmtCreateTable, VaultError> {
