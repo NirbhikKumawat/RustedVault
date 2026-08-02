@@ -76,6 +76,33 @@ impl Row {
         }
         Ok(key)
     }
+    pub fn encode_key_prefix(
+        schema: &Schema,
+        prefix: Vec<Cell>,
+        positive: bool,
+    ) -> Result<Vec<u8>, VaultError> {
+        let mut buffer = schema.table.as_bytes().to_vec();
+        buffer.push(0x00);
+        for cell in prefix {
+            cell.encode(&mut buffer);
+        }
+        if positive {
+            let mut i = buffer.len() - 1;
+            loop {
+                if buffer[i] == 0xff {
+                    buffer.pop();
+                    if i == 0 {
+                        break;
+                    }
+                    i -= 1;
+                } else {
+                    buffer[i] += 1;
+                    break;
+                }
+            }
+        }
+        Ok(buffer)
+    }
     pub fn encode_value(&self, schema: &Schema) -> Result<Vec<u8>, VaultError> {
         let mut value = Vec::new();
         self.check_row_length(schema)?;

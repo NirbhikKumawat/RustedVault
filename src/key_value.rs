@@ -134,4 +134,23 @@ impl KeyValue {
     pub fn set(&mut self, key: Vec<u8>, value: Vec<u8>) -> Result<bool, VaultError> {
         self.set_ex(key, value, UpdateMode::Upsert)
     }
+    pub fn range(
+        &self,
+        start: Vec<u8>,
+        end: Vec<u8>,
+        desc: bool,
+    ) -> Result<Vec<Vec<u8>>, VaultError> {
+        let start_idx = self.keys.binary_search(&start).unwrap_or_else(|e| e);
+        let mut result = Vec::new();
+        for i in start_idx..self.keys.len() {
+            if self.keys[i] >= end {
+                break;
+            }
+            result.push(self.vals[i].clone());
+        }
+        if desc {
+            result.reverse();
+        }
+        Ok(result)
+    }
 }

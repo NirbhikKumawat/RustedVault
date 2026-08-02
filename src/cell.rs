@@ -41,7 +41,8 @@ impl Cell {
     pub fn encode(&self, to_append: &mut Vec<u8>) {
         match &self.value {
             CellType::TypeI64(val) => {
-                to_append.extend_from_slice(&val.to_le_bytes());
+                let val = val ^ (1 << 63);
+                to_append.extend_from_slice(&val.to_be_bytes());
             }
             CellType::TypeStr(val) => {
                 to_append.extend_from_slice(&(val.len() as u32).to_le_bytes());
@@ -58,7 +59,10 @@ impl Cell {
                         actual: data.len(),
                     }));
                 }
-                let val = CellType::TypeI64(i64::from_le_bytes(data[0..8].try_into().unwrap()));
+                let mut array = [0u8; 8];
+                array.copy_from_slice(&data[..8]);
+                let value = i64::from_be_bytes(array) ^ (1_i64 << 63);
+                let val = CellType::TypeI64(value);
                 let rest = data[8..].to_vec();
                 Ok((Self::new(val), rest))
             }

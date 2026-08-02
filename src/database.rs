@@ -1,3 +1,4 @@
+use crate::comparator::{Comparator, Range};
 use crate::key_value::{KeyValue, UpdateMode};
 use crate::parser::{
     NamedCell, StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts,
@@ -51,6 +52,36 @@ impl Database {
         let key = row.encode_key(schema)?;
         self.kv.delete(key)?;
         Ok(true)
+    }
+    pub fn range(&self, schema: &Schema, range: Range) -> Result<Vec<Row>, VaultError> {
+        let start_positive = match range.start_cmp {
+            Comparator::GreaterThanOrEqual => false,
+            Comparator::GreaterThan => true,
+            _ => {
+                unreachable!()
+            }
+        };
+        let stop_positive = match range.stop_cmp {
+            Comparator::LessThanOrEqual => true,
+            Comparator::LessThan => false,
+            _ => {
+                unreachable!()
+            }
+        };
+        let start = Row::encode_key_prefix(schema, range.start, start_positive)?;
+        let stop = Row::encode_key_prefix(schema, range.stop, stop_positive)?;
+        let desc = !matches!(
+            range.start_cmp,
+            Comparator::GreaterThan | Comparator::GreaterThanOrEqual
+        );
+        let encoded = self.kv.range(start, stop, desc)?;
+        let mut rows = Vec::with_capacity(encoded.len());
+        for vals in encoded {
+            let mut row = schema.new_row();
+            row.decode_value(schema, vals)?;
+            rows.push(row);
+        }
+        Ok(rows)
     }
     pub fn exec_sql(&mut self, stmt: Stmts) -> Result<SQLResult, VaultError> {
         let mut values = Vec::new();

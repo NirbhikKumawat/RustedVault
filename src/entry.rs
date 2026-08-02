@@ -76,6 +76,7 @@ impl Entry {
     }
 }
 
+#[cfg(test)]
 mod tests {
     use crate::entry::Entry;
     use crate::vault_error::VaultError;
