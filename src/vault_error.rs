@@ -1,5 +1,5 @@
-use crate::cell::ValueType;
-use crate::lexer::Keyword;
+use crate::token::Keyword;
+use crate::value_type::ValueType;
 
 #[derive(Debug, thiserror::Error)]
 pub enum KeyValueError {

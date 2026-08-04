@@ -1,4 +1,6 @@
-use RustedVault::cell::{Cell, CellType, ValueType};
+use RustedVault::cell::Cell;
+use RustedVault::cell_type::CellType;
+use RustedVault::value_type::ValueType;
 
 #[test]
 fn test_cell_i64() {

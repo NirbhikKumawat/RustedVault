@@ -1,4 +1,6 @@
-use crate::cell::{Cell, ValueType};
+use crate::cell::Cell;
+use crate::schema::Schema;
+use crate::value_type::ValueType;
 use crate::vault_error::{EncodingError, SchemaError, VaultError};
 use serde::{Deserialize, Serialize};
 
@@ -23,21 +25,6 @@ impl Column {
     }
     pub fn col_type(&self) -> &ValueType {
         &self.col_type
-    }
-}
-#[derive(Serialize, Deserialize, Clone, Debug)]
-pub struct Schema {
-    table: String,
-    pub(crate) cols: Vec<Column>,
-    pub(crate) pkey: Vec<usize>,
-}
-impl Schema {
-    pub fn new(table: String, cols: Vec<Column>, pkey: Vec<usize>) -> Self {
-        Self { table, cols, pkey }
-    }
-    pub fn new_row(&self) -> Row {
-        let value = (0..self.cols.len()).map(|_| None).collect();
-        Row { value }
     }
 }
 

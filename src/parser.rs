@@ -1,9 +1,11 @@
-use crate::cell::{Cell, CellType, ValueType};
-use crate::lexer::{Keyword, SpannedToken, Token};
+use crate::cell::{Cell, CellType};
+use crate::lexer::SpannedToken;
 use crate::row::Column;
 pub(crate) use crate::sql_statements::{
     StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts,
 };
+use crate::token::{Keyword, Token};
+use crate::value_type::ValueType;
 use crate::vault_error::{ParsingError, VaultError};
 
 pub struct Parser {
@@ -331,6 +333,7 @@ impl Parser {
 mod tests {
     use super::*;
     use crate::lexer::Lexer;
+    use crate::value_type::ValueType;
 
     fn parse_sql(sql: &str) -> Stmts {
         let mut lexer = Lexer::new(sql);

@@ -1,4 +1,6 @@
+pub mod btree;
 pub mod cell;
+pub mod cell_type;
 pub mod cli;
 pub mod comparator;
 pub mod database;
@@ -8,6 +10,9 @@ pub mod lexer;
 pub mod log;
 pub mod parser;
 pub mod row;
+pub mod schema;
 pub mod sql_result;
 pub mod sql_statements;
+pub mod token;
+pub mod value_type;
 pub mod vault_error;

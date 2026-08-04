@@ -3,7 +3,8 @@ use crate::key_value::{KeyValue, UpdateMode};
 use crate::parser::{
     NamedCell, StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts,
 };
-use crate::row::{Column, Row, Schema};
+use crate::row::{Column, Row};
+use crate::schema::Schema;
 pub(crate) use crate::sql_result::SQLResult;
 use crate::vault_error::{DatabaseError, SchemaError, VaultError};
 use std::collections::HashMap;

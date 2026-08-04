@@ -1,34 +1,7 @@
+pub(crate) use crate::cell_type::CellType;
+use crate::value_type::ValueType;
 use crate::vault_error::{CellError, VaultError};
 use serde::{Deserialize, Serialize};
-use std::fmt::Display;
-
-#[derive(Debug, PartialEq, Clone, Serialize, Deserialize)]
-pub enum ValueType {
-    TypeI64,
-    TypeStr,
-}
-impl Display for ValueType {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            ValueType::TypeI64 => write!(f, "64 bit integer"),
-            ValueType::TypeStr => write!(f, "string"),
-        }
-    }
-}
-
-#[derive(PartialEq, Debug, Serialize, Deserialize, Clone)]
-pub enum CellType {
-    TypeI64(i64),
-    TypeStr(String),
-}
-impl CellType {
-    pub fn get_type(&self) -> &ValueType {
-        match &self {
-            Self::TypeI64(_) => &ValueType::TypeI64,
-            Self::TypeStr(_) => &ValueType::TypeStr,
-        }
-    }
-}
 
 #[derive(PartialEq, Debug, Serialize, Deserialize, Clone)]
 pub struct Cell {
