@@ -1,6 +1,7 @@
 use crate::cell::Cell;
 
 pub enum Comparator {
+    Equal,
     LessThan,
     GreaterThan,
     LessThanOrEqual,
@@ -9,6 +10,6 @@ pub enum Comparator {
 pub struct Range {
     pub(crate) start_cmp: Comparator,
     pub(crate) stop_cmp: Comparator,
-    pub(crate) start: Vec<Cell>,
-    pub(crate) stop: Vec<Cell>,
+    pub(crate) start: Vec<Option<Cell>>,
+    pub(crate) stop: Vec<Option<Cell>>,
 }

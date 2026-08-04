@@ -65,13 +65,17 @@ impl Row {
     }
     pub fn encode_key_prefix(
         schema: &Schema,
-        prefix: Vec<Cell>,
+        prefix: &Vec<Option<Cell>>,
         positive: bool,
     ) -> Result<Vec<u8>, VaultError> {
         let mut buffer = schema.table.as_bytes().to_vec();
         buffer.push(0x00);
-        for cell in prefix {
-            cell.encode(&mut buffer);
+        for &pk_idx in &schema.pkey{
+            if let Some(cell) = &prefix[pk_idx] {
+                cell.encode(&mut buffer);
+            }else{
+                break;
+            }
         }
         if positive {
             let mut i = buffer.len() - 1;

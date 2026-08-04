@@ -16,3 +16,4 @@ pub mod sql_statements;
 pub mod token;
 pub mod value_type;
 pub mod vault_error;
+pub mod named_cell;

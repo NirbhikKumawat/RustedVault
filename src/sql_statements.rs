@@ -1,5 +1,5 @@
 use crate::cell::Cell;
-use crate::parser::NamedCell;
+use crate::named_cell::NamedCell;
 use crate::row::Column;
 
 #[derive(Debug, PartialEq)]

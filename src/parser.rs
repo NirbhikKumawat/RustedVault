@@ -1,5 +1,6 @@
 use crate::cell::{Cell, CellType};
 use crate::lexer::SpannedToken;
+use crate::named_cell::NamedCell;
 use crate::row::Column;
 pub(crate) use crate::sql_statements::{
     StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts,
@@ -11,18 +12,6 @@ use crate::vault_error::{ParsingError, VaultError};
 pub struct Parser {
     tokens: Vec<SpannedToken>,
     pos: usize,
-}
-
-#[derive(PartialEq, Debug)]
-pub struct NamedCell {
-    pub(crate) column: String,
-    pub(crate) value: Cell,
-}
-
-impl NamedCell {
-    pub fn new(column: String, value: Cell) -> NamedCell {
-        NamedCell { column, value }
-    }
 }
 
 impl Parser {

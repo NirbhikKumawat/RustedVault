@@ -1,13 +1,14 @@
 use crate::comparator::{Comparator, Range};
 use crate::key_value::{KeyValue, UpdateMode};
 use crate::parser::{
-    NamedCell, StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts,
+    StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts,
 };
 use crate::row::{Column, Row};
 use crate::schema::Schema;
 pub(crate) use crate::sql_result::SQLResult;
 use crate::vault_error::{DatabaseError, SchemaError, VaultError};
 use std::collections::HashMap;
+use crate::named_cell::NamedCell;
 
 #[derive(Debug)]
 pub struct Database {
@@ -69,8 +70,8 @@ impl Database {
                 unreachable!()
             }
         };
-        let start = Row::encode_key_prefix(schema, range.start, start_positive)?;
-        let stop = Row::encode_key_prefix(schema, range.stop, stop_positive)?;
+        let start = Row::encode_key_prefix(schema, &range.start, start_positive)?;
+        let stop = Row::encode_key_prefix(schema, &range.stop, stop_positive)?;
         let desc = !matches!(
             range.start_cmp,
             Comparator::GreaterThan | Comparator::GreaterThanOrEqual
