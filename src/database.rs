@@ -1,14 +1,13 @@
 use crate::comparator::{Comparator, Range};
+use crate::execution_plan::ExecutionPlan;
 use crate::key_value::{KeyValue, UpdateMode};
-use crate::parser::{
-    StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts,
-};
+use crate::named_cell::NamedCell;
+use crate::parser::{StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts};
 use crate::row::{Column, Row};
 use crate::schema::Schema;
-pub(crate) use crate::sql_result::SQLResult;
+use crate::sql_result::SQLResult;
 use crate::vault_error::{DatabaseError, SchemaError, VaultError};
 use std::collections::HashMap;
-use crate::named_cell::NamedCell;
 
 #[derive(Debug)]
 pub struct Database {
@@ -172,16 +171,21 @@ impl Database {
         Ok(())
     }
     fn exec_select(&mut self, stmt: StmtSelect) -> Result<Vec<Row>, VaultError> {
-        let schema = self.get_schema(stmt.table)?;
+        let schema = self.get_schema(stmt.table.clone())?;
         let indices = Self::lookup_columns(&schema.cols, &stmt.cols)?;
-        let mut row = Self::make_pkey(&schema, &stmt.keys)?;
-        self.select(&schema, &mut row)?;
-        let mut rf = Vec::with_capacity(indices.len());
-        for i in indices {
-            rf.push(row.value[i].take());
-        }
+        match self.plan_select_query(stmt)? {
+            ExecutionPlan::FullTableScan => panic!(),
+            ExecutionPlan::PointQuery(mut row) => {
+                self.select(&schema, &mut row)?;
+                let mut rf = Vec::with_capacity(indices.len());
+                for i in indices {
+                    rf.push(row.value[i].take());
+                }
 
-        Ok(vec![Row::new(rf)])
+                Ok(vec![Row::new(rf)])
+            }
+            ExecutionPlan::RangeScan(range) => self.range(&schema, range),
+        }
     }
 
     fn exec_insert(&mut self, stmt: StmtInsert) -> Result<usize, VaultError> {
@@ -241,6 +245,64 @@ impl Database {
 
         self.kv.set(key, sch.as_bytes().to_vec())?;
         Ok(0)
+    }
+    fn plan_select_query(&mut self, stmt: StmtSelect) -> Result<ExecutionPlan, VaultError> {
+        let schema = self.get_schema(stmt.table)?;
+        if stmt.keys.is_empty() {
+            return Ok(ExecutionPlan::FullTableScan);
+        }
+        if stmt.keys.len() != 1 {
+            return Err(VaultError::FeatureIsNotSupported {
+                desc: "multiple value comparison".to_string(),
+            });
+        }
+        let key = &stmt.keys[0];
+        if key.cmp == Comparator::Equal {
+            return Ok(ExecutionPlan::PointQuery(Self::make_pkey(
+                &schema,
+                &[NamedCell::new(key.column.clone(), key.value.clone())],
+            )?));
+        }
+        let mut start_cmp = Comparator::GreaterThanOrEqual;
+        let mut stop_cmp = Comparator::LessThanOrEqual;
+        let mut start = vec![None; schema.cols.len()];
+        let mut stop = vec![None; schema.cols.len()];
+        let col_idx = schema
+            .cols
+            .iter()
+            .position(|c| c.name == key.column)
+            .ok_or(VaultError::DatabaseError(DatabaseError::ColumnNotFound {
+                column: key.column.clone(),
+            }))?;
+        if schema.pkey.contains(&col_idx) {
+            match key.cmp {
+                Comparator::Equal => {
+                    unreachable!()
+                }
+                Comparator::GreaterThan => {
+                    start_cmp = Comparator::GreaterThan;
+                    start[col_idx] = Some(key.value.clone());
+                }
+                Comparator::LessThan => {
+                    stop_cmp = Comparator::LessThan;
+                    stop[col_idx] = Some(key.value.clone());
+                }
+                Comparator::GreaterThanOrEqual => {
+                    start_cmp = Comparator::GreaterThanOrEqual;
+                    start[col_idx] = Some(key.value.clone());
+                }
+                Comparator::LessThanOrEqual => {
+                    stop_cmp = Comparator::LessThanOrEqual;
+                    stop[col_idx] = Some(key.value.clone());
+                }
+            }
+        }
+        Ok(ExecutionPlan::RangeScan(Range {
+            stop_cmp,
+            start,
+            stop,
+            start_cmp,
+        }))
     }
 }
 

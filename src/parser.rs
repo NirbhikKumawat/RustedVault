@@ -1,4 +1,6 @@
 use crate::cell::{Cell, CellType};
+use crate::comparator::Comparator;
+use crate::condition::Condition;
 use crate::lexer::SpannedToken;
 use crate::named_cell::NamedCell;
 use crate::row::Column;
@@ -30,6 +32,13 @@ impl Parser {
             self.pos += 1;
         }
     }
+    fn peek(&self) -> Option<&SpannedToken> {
+        if self.pos + 1 < self.tokens.len() {
+            Some(&self.tokens[self.pos + 1])
+        } else {
+            None
+        }
+    }
     pub fn parse_stmt(&mut self) -> Result<Stmts, VaultError> {
         let result = match self.current() {
             Some(token) => match &token.kind {
@@ -45,6 +54,7 @@ impl Parser {
             },
             None => return Err(VaultError::ParsingError(ParsingError::EmptyStatement)),
         };
+        println!("{result:?}");
         match self.current() {
             Some(SpannedToken {
                 kind: Token::Semicolon,
@@ -61,12 +71,36 @@ impl Parser {
         let list = self.expect_comma_lists(Self::expect_equal)?;
         Ok(list)
     }
+    fn parse_where_select(&mut self) -> Result<Vec<Condition>, VaultError> {
+        self.advance();
+        let list = self.parse_condition()?;
+        Ok(vec![list])
+    }
+    fn parse_condition(&mut self) -> Result<Condition, VaultError> {
+        let column = self.expect_identifier()?;
+        let cmp = match self.current() {
+            Some(SpannedToken {
+                kind: Token::Compare(cmp),
+                ..
+            }) => cmp.clone(),
+            _ => return Err(VaultError::ParsingError(ParsingError::ExpectedComparator)),
+        };
+        self.advance();
+        let value = self.expect_value()?;
+        Ok(Condition { column, cmp, value })
+    }
     fn parse_select(&mut self) -> Result<StmtSelect, VaultError> {
         self.expect_keyword(Keyword::SELECT)?;
         let cols = self.expect_comma_lists(Self::expect_identifier)?;
         self.expect_keyword(Keyword::FROM)?;
         let table = self.expect_identifier()?;
-        let keys = self.parse_where()?;
+        let keys = match self.current() {
+            Some(SpannedToken {
+                kind: Token::Keyword(Keyword::WHERE),
+                ..
+            }) => self.parse_where_select()?,
+            _ => Vec::new(),
+        };
         Ok(StmtSelect { table, cols, keys })
     }
     fn expect_lparen(&mut self) -> Result<(), VaultError> {
@@ -269,7 +303,8 @@ impl Parser {
         let column = self.expect_identifier()?;
         match self.current() {
             Some(SpannedToken {
-                kind: Token::Equal, ..
+                kind: Token::Compare(Comparator::Equal),
+                ..
             }) => {
                 self.advance();
             }
@@ -337,10 +372,11 @@ mod tests {
         let expected = StmtSelect {
             table: "tbl".to_string(),
             cols: vec!["x".to_string(), "y".to_string()],
-            keys: vec![NamedCell::new(
-                "id".to_string(),
-                Cell::new(CellType::TypeI64(1)),
-            )],
+            keys: vec![Condition {
+                cmp: Comparator::Equal,
+                value: Cell::new(CellType::TypeI64(1)),
+                column: "id".to_string(),
+            }],
         };
         match ast {
             Stmts::Select(select) => {

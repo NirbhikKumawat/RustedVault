@@ -82,6 +82,8 @@ pub enum ParsingError {
     MultiplePrimaryKeyDefinitions,
     #[error("Missing primary keys")]
     MissingPrimaryKeys,
+    #[error("Expected comparator")]
+    ExpectedComparator,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -120,4 +122,6 @@ pub enum VaultError {
     Json(#[from] serde_json::Error),
     #[error("Database error: {0}")]
     DatabaseError(#[from] DatabaseError),
+    #[error("Feature is currently not supported,might be added in future: {desc}")]
+    FeatureIsNotSupported { desc: String },
 }

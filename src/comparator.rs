@@ -1,5 +1,6 @@
 use crate::cell::Cell;
 
+#[derive(Debug, PartialEq, Clone)]
 pub enum Comparator {
     Equal,
     LessThan,

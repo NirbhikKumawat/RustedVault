@@ -1,3 +1,4 @@
+use crate::comparator::Comparator;
 use std::fmt::Display;
 
 #[derive(Debug, PartialEq)]
@@ -41,7 +42,7 @@ impl Display for Keyword {
 
 #[derive(Debug, PartialEq)]
 pub enum Token {
-    Equal,
+    Compare(Comparator),
     Comma,
     Semicolon,
     LParen,

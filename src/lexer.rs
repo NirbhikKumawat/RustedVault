@@ -1,3 +1,4 @@
+use crate::comparator::Comparator;
 use crate::token::{Keyword, Token};
 use crate::vault_error::{ParsingError, VaultError};
 
@@ -42,6 +43,13 @@ impl Lexer {
             self.pos += 1;
         }
     }
+    fn peek(&self) -> Option<u8> {
+        if self.pos + 1 < self.input.len() {
+            Some(self.input[self.pos + 1])
+        } else {
+            None
+        }
+    }
     pub fn tokenize(&mut self) -> Result<Vec<SpannedToken>, VaultError> {
         let mut tokens = Vec::new();
         while let Some(c) = self.current() {
@@ -49,10 +57,44 @@ impl Lexer {
                 b' ' | b'\t' | b'\r' | b'\n' => self.advance(),
                 b'=' => {
                     tokens.push(SpannedToken {
-                        kind: Token::Equal,
+                        kind: Token::Compare(Comparator::Equal),
                         line: self.line,
                         col: self.col,
                     });
+                    self.advance();
+                }
+                b'<' => {
+                    if let Some(b'=') = self.peek() {
+                        tokens.push(SpannedToken {
+                            kind: Token::Compare(Comparator::LessThanOrEqual),
+                            line: self.line,
+                            col: self.col,
+                        });
+                        self.advance();
+                    } else {
+                        tokens.push(SpannedToken {
+                            kind: Token::Compare(Comparator::LessThan),
+                            line: self.line,
+                            col: self.col,
+                        });
+                    }
+                    self.advance();
+                }
+                b'>' => {
+                    if let Some(b'=') = self.peek() {
+                        tokens.push(SpannedToken {
+                            kind: Token::Compare(Comparator::GreaterThanOrEqual),
+                            line: self.line,
+                            col: self.col,
+                        });
+                        self.advance();
+                    } else {
+                        tokens.push(SpannedToken {
+                            kind: Token::Compare(Comparator::GreaterThan),
+                            line: self.line,
+                            col: self.col,
+                        });
+                    }
                     self.advance();
                 }
                 b',' => {

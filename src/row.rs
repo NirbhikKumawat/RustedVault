@@ -70,10 +70,10 @@ impl Row {
     ) -> Result<Vec<u8>, VaultError> {
         let mut buffer = schema.table.as_bytes().to_vec();
         buffer.push(0x00);
-        for &pk_idx in &schema.pkey{
+        for &pk_idx in &schema.pkey {
             if let Some(cell) = &prefix[pk_idx] {
                 cell.encode(&mut buffer);
-            }else{
+            } else {
                 break;
             }
         }

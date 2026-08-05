@@ -1,4 +1,5 @@
 use crate::cell::Cell;
+use crate::condition::Condition;
 use crate::named_cell::NamedCell;
 use crate::row::Column;
 
@@ -6,7 +7,7 @@ use crate::row::Column;
 pub struct StmtSelect {
     pub(crate) table: String,
     pub(crate) cols: Vec<String>,
-    pub(crate) keys: Vec<NamedCell>,
+    pub(crate) keys: Vec<Condition>,
 }
 #[derive(Debug, PartialEq)]
 pub struct StmtInsert {
