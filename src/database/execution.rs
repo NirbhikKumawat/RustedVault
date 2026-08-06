@@ -119,8 +119,7 @@ impl Database {
 mod tests {
     use super::*;
     use crate::key_value::KeyValue;
-    use crate::lexer::Lexer;
-    use crate::parser::{Parser, Stmts};
+    use crate::parser::{Lexer, Parser, Stmts};
     use std::fs;
 
     fn parse_sql(sql: &str) -> Stmts {

@@ -8,7 +8,6 @@ pub mod database;
 pub mod entry;
 pub mod execution_plan;
 pub mod key_value;
-pub mod lexer;
 pub mod log;
 pub mod named_cell;
 pub mod parser;

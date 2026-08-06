@@ -1,9 +1,8 @@
 use crate::cell::{Cell, CellType};
 use crate::comparator::Comparator;
 use crate::condition::Condition;
-use crate::lexer::SpannedToken;
 use crate::named_cell::NamedCell;
-use crate::parser::Parser;
+use crate::parser::{Parser, SpannedToken};
 use crate::row::Column;
 use crate::token::{Keyword, Token};
 use crate::value_type::ValueType;

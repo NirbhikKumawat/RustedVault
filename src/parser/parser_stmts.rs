@@ -1,6 +1,5 @@
-use crate::lexer::SpannedToken;
 use crate::parser::{
-    Parser, StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts,
+    Parser, SpannedToken, StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts,
 };
 use crate::token::{Keyword, Token};
 use crate::vault_error::{ParsingError, VaultError};

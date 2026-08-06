@@ -1,55 +1,9 @@
 use crate::comparator::Comparator;
+use crate::parser::{Lexer, SpannedToken};
 use crate::token::{Keyword, Token};
 use crate::vault_error::{ParsingError, VaultError};
 
-pub struct Lexer {
-    input: Vec<u8>,
-    pos: usize,
-    line: usize,
-    col: usize,
-}
-
-#[derive(Debug)]
-pub struct SpannedToken {
-    pub(crate) kind: Token,
-    line: usize,
-    col: usize,
-}
-
 impl Lexer {
-    pub fn new(input: &str) -> Self {
-        Self {
-            input: input.as_bytes().to_vec(),
-            pos: 0,
-            line: 1,
-            col: 1,
-        }
-    }
-    fn current(&self) -> Option<u8> {
-        if self.pos < self.input.len() {
-            Some(self.input[self.pos])
-        } else {
-            None
-        }
-    }
-    fn advance(&mut self) {
-        if self.pos < self.input.len() {
-            if self.input[self.pos] == b'\n' {
-                self.line += 1;
-                self.col = 1;
-            } else {
-                self.col += 1;
-            }
-            self.pos += 1;
-        }
-    }
-    fn peek(&self) -> Option<u8> {
-        if self.pos + 1 < self.input.len() {
-            Some(self.input[self.pos + 1])
-        } else {
-            None
-        }
-    }
     pub fn tokenize(&mut self) -> Result<Vec<SpannedToken>, VaultError> {
         let mut tokens = Vec::new();
         while let Some(c) = self.current() {
