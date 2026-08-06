@@ -1,12 +1,8 @@
-use crate::entry::Entry;
+use crate::storage::{Entry, Log};
 use crate::vault_error::{LogError, VaultError};
-use std::fs::{File, OpenOptions};
+use std::fs::OpenOptions;
 use std::io::{Seek, SeekFrom, Write};
-#[derive(Debug)]
-pub struct Log {
-    filename: String,
-    file: File,
-}
+
 impl Log {
     pub fn new(filename: &str) -> Result<Self, VaultError> {
         let file = OpenOptions::new()

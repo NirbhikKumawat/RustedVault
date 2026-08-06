@@ -1,4 +1,4 @@
-use RustedVault::key_value::KeyValue;
+use RustedVault::storage::KeyValue;
 use RustedVault::vault_error::{KeyValueError, VaultError};
 use std::fs;
 

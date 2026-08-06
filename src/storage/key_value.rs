@@ -1,20 +1,7 @@
-use crate::entry::Entry;
-use crate::log::Log;
-use crate::vault_error::KeyValueError;
-use crate::vault_error::VaultError;
+use crate::storage::{Entry, KeyValue, Log, UpdateMode};
+use crate::vault_error::{KeyValueError, VaultError};
 use std::io::ErrorKind;
 
-pub enum UpdateMode {
-    Insert,
-    Update,
-    Upsert,
-}
-#[derive(Debug)]
-pub struct KeyValue {
-    log: Log,
-    keys: Vec<Vec<u8>>,
-    vals: Vec<Vec<u8>>,
-}
 impl KeyValue {
     pub fn new(filename: &str) -> Result<Self, VaultError> {
         Ok(Self {

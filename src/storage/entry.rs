@@ -1,13 +1,7 @@
+use crate::storage::Entry;
 use crate::vault_error::{EntryError, VaultError};
 use crc32fast::Hasher;
 use std::io::Read;
-
-#[derive(Debug)]
-pub struct Entry {
-    pub key: Vec<u8>,
-    pub val: Vec<u8>,
-    pub deleted: bool,
-}
 
 impl Entry {
     pub fn new(key: &Vec<u8>, val: &Vec<u8>, deleted: bool) -> Self {
@@ -78,7 +72,7 @@ impl Entry {
 
 #[cfg(test)]
 mod tests {
-    use crate::entry::Entry;
+    use crate::storage::Entry;
     use crate::vault_error::VaultError;
     use std::io::ErrorKind;
 
