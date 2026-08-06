@@ -30,7 +30,8 @@ impl Database {
     }
     pub fn select(&self, schema: &Schema, row: &mut Row) -> Result<(), VaultError> {
         let key = row.encode_key(schema)?;
-        let val = self.kv.get(key)?;
+        let val = self.kv.get(key.clone())?;
+        row.decode_key(schema, key)?;
         row.decode_value(schema, val)?;
         Ok(())
     }
@@ -76,9 +77,10 @@ impl Database {
             Comparator::GreaterThan | Comparator::GreaterThanOrEqual
         );
         let encoded = self.kv.range(start, stop, desc)?;
-        let mut rows = Vec::with_capacity(encoded.len());
-        for vals in encoded {
+        let mut rows = Vec::with_capacity(encoded.1.len());
+        for (keys, vals) in encoded.0.into_iter().zip(encoded.1) {
             let mut row = schema.new_row();
+            row.decode_key(schema, keys)?;
             row.decode_value(schema, vals)?;
             rows.push(row);
         }
@@ -89,7 +91,11 @@ impl Database {
         let mut updated = 0;
         let mut header = Vec::new();
         match stmt {
-            Stmts::Select(select) => {
+            Stmts::Select(mut select) => {
+                let schema = self.get_schema(select.table.clone())?;
+                if select.cols.is_empty() {
+                    select.cols = schema.cols.iter().map(|c| c.name.clone()).collect();
+                }
                 header = select.cols.clone();
                 values = self.exec_select(select)?;
             }
@@ -170,11 +176,14 @@ impl Database {
         }
         Ok(())
     }
-    fn exec_select(&mut self, stmt: StmtSelect) -> Result<Vec<Row>, VaultError> {
+    fn exec_select(&mut self, mut stmt: StmtSelect) -> Result<Vec<Row>, VaultError> {
         let schema = self.get_schema(stmt.table.clone())?;
+        if stmt.cols.is_empty() {
+            stmt.cols = schema.cols.iter().map(|c| c.name.clone()).collect();
+        }
         let indices = Self::lookup_columns(&schema.cols, &stmt.cols)?;
         match self.plan_select_query(stmt)? {
-            ExecutionPlan::FullTableScan => panic!(),
+            ExecutionPlan::FullTableScan => panic!("full table scan"),
             ExecutionPlan::PointQuery(mut row) => {
                 self.select(&schema, &mut row)?;
                 let mut rf = Vec::with_capacity(indices.len());

@@ -91,7 +91,16 @@ impl Parser {
     }
     fn parse_select(&mut self) -> Result<StmtSelect, VaultError> {
         self.expect_keyword(Keyword::SELECT)?;
-        let cols = self.expect_comma_lists(Self::expect_identifier)?;
+        let cols = match self.current() {
+            Some(SpannedToken {
+                kind: Token::Asterisk,
+                ..
+            }) => {
+                self.advance();
+                vec![]
+            }
+            _ => self.expect_comma_lists(Self::expect_identifier)?,
+        };
         self.expect_keyword(Keyword::FROM)?;
         let table = self.expect_identifier()?;
         let keys = match self.current() {
@@ -372,6 +381,28 @@ mod tests {
         let expected = StmtSelect {
             table: "tbl".to_string(),
             cols: vec!["x".to_string(), "y".to_string()],
+            keys: vec![Condition {
+                cmp: Comparator::Equal,
+                value: Cell::new(CellType::TypeI64(1)),
+                column: "id".to_string(),
+            }],
+        };
+        match ast {
+            Stmts::Select(select) => {
+                assert_eq!(expected, select);
+            }
+            _ => {
+                panic!("Expected Select");
+            }
+        }
+    }
+    #[test]
+    fn test_parse_select_all() {
+        let sql = "SELECT * FROM tbl WHERE id = 1;";
+        let ast = parse_sql(sql);
+        let expected = StmtSelect {
+            table: "tbl".to_string(),
+            cols: vec![],
             keys: vec![Condition {
                 cmp: Comparator::Equal,
                 value: Cell::new(CellType::TypeI64(1)),

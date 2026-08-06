@@ -63,6 +63,14 @@ impl Lexer {
                     });
                     self.advance();
                 }
+                b'*' => {
+                    tokens.push(SpannedToken {
+                        kind: Token::Asterisk,
+                        line: self.line,
+                        col: self.col,
+                    });
+                    self.advance();
+                }
                 b'<' => {
                     if let Some(b'=') = self.peek() {
                         tokens.push(SpannedToken {

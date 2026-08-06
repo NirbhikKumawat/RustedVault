@@ -139,18 +139,21 @@ impl KeyValue {
         start: Vec<u8>,
         end: Vec<u8>,
         desc: bool,
-    ) -> Result<Vec<Vec<u8>>, VaultError> {
+    ) -> Result<(Vec<Vec<u8>>, Vec<Vec<u8>>), VaultError> {
         let start_idx = self.keys.binary_search(&start).unwrap_or_else(|e| e);
-        let mut result = Vec::new();
+        let mut keys = Vec::new();
+        let mut vals = Vec::new();
         for i in start_idx..self.keys.len() {
             if self.keys[i] >= end {
                 break;
             }
-            result.push(self.vals[i].clone());
+            keys.push(self.keys[i].clone());
+            vals.push(self.vals[i].clone());
         }
         if desc {
-            result.reverse();
+            keys.reverse();
+            vals.reverse();
         }
-        Ok(result)
+        Ok((keys, vals))
     }
 }

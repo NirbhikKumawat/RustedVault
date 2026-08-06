@@ -47,6 +47,7 @@ pub enum Token {
     Semicolon,
     LParen,
     RParen,
+    Asterisk,
     Identifier(String),
     String(String),
     Integer(i64),
