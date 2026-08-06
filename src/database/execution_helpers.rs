@@ -1,0 +1,73 @@
+use crate::database::Database;
+use crate::named_cell::NamedCell;
+use crate::row::{Column, Row};
+use crate::schema::Schema;
+use crate::vault_error::{DatabaseError, VaultError};
+
+impl Database {
+    pub(super) fn get_schema(&mut self, table: String) -> Result<Schema, VaultError> {
+        if !self.tables.contains_key(&table) {
+            let mut key = "@schema_".as_bytes().to_vec();
+            key.extend(table.as_bytes());
+            let val = self.kv.get(key)?;
+            let schema: Schema = serde_json::from_slice(val.as_slice())?;
+            self.tables.insert(table.clone(), schema);
+        }
+        let schema = self.tables[&table].clone();
+        Ok(schema)
+    }
+    pub(super) fn lookup_columns(
+        cols: &[Column],
+        names: &Vec<String>,
+    ) -> Result<Vec<usize>, VaultError> {
+        let mut indices = Vec::with_capacity(cols.len());
+        for name in names {
+            if let Some(idx) = cols.iter().position(|x| x.name == *name) {
+                indices.push(idx);
+            } else {
+                return Err(VaultError::DatabaseError(DatabaseError::ColumnNotFound {
+                    column: name.to_string(),
+                }));
+            }
+        }
+        Ok(indices)
+    }
+    pub(super) fn make_pkey(schema: &Schema, pkey: &[NamedCell]) -> Result<Row, VaultError> {
+        if pkey.len() != schema.pkey.len() {
+            return Err(VaultError::DatabaseError(DatabaseError::InvalidPKey));
+        }
+        let mut row = schema.new_row();
+        for key in schema.pkey.iter() {
+            let col = &schema.cols[*key];
+            if let Some(idx) = pkey.iter().position(|expr| {
+                expr.column == col.name && expr.value.value.get_type() == col.col_type()
+            }) {
+                row.value[*key] = Some(pkey[idx].value.clone());
+            } else {
+                return Err(VaultError::DatabaseError(DatabaseError::NotAPrimaryKey));
+            }
+        }
+        Ok(row)
+    }
+    pub(super) fn fill_non_pkey(
+        schema: &Schema,
+        updates: &Vec<NamedCell>,
+        row: &mut Row,
+    ) -> Result<(), VaultError> {
+        for update in updates {
+            if let Some(idx) = schema.cols.iter().position(|expr| {
+                expr.name == update.column && expr.col_type() == update.value.value.get_type()
+            }) {
+                if schema.pkey.contains(&idx) {
+                    return Err(VaultError::DatabaseError(DatabaseError::PrimaryKeyUpdate));
+                }
+                row.value[idx] = Some(update.value.clone());
+            } else {
+                return Err(VaultError::DatabaseError(DatabaseError::ColumnNotFound {
+                    column: update.column.clone(),
+                }));
+            }
+        }
+        Ok(())
+    }
+}
