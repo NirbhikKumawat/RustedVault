@@ -1,12 +1,5 @@
-use crate::row::{Column, Row};
-use serde::{Deserialize, Serialize};
+use crate::table::{Column, Row, Schema};
 
-#[derive(Serialize, Deserialize, Clone, Debug)]
-pub struct Schema {
-    pub(crate) table: String,
-    pub(crate) cols: Vec<Column>,
-    pub(crate) pkey: Vec<usize>,
-}
 impl Schema {
     pub fn new(table: String, cols: Vec<Column>, pkey: Vec<usize>) -> Self {
         Self { table, cols, pkey }

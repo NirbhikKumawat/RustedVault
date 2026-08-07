@@ -1,7 +1,5 @@
-use crate::cell::Cell;
 use crate::condition::Condition;
-use crate::named_cell::NamedCell;
-use crate::row::Column;
+use crate::table::{Cell, Column, NamedCell};
 
 #[derive(Debug, PartialEq)]
 pub struct StmtSelect {

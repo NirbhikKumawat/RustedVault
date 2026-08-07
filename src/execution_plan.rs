@@ -1,5 +1,5 @@
 use crate::comparator::Range;
-use crate::row::Row;
+use crate::table::Row;
 
 pub enum ExecutionPlan {
     PointQuery(Row),

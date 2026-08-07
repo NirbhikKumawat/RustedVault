@@ -1,4 +1,4 @@
-use crate::row::Row;
+use crate::table::Row;
 
 pub struct SQLResult {
     pub(crate) updated: usize,

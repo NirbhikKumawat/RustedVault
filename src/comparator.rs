@@ -1,4 +1,4 @@
-use crate::cell::Cell;
+use crate::table::Cell;
 
 #[derive(Debug, PartialEq, Clone)]
 pub enum Comparator {

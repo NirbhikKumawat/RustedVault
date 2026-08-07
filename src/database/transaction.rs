@@ -1,8 +1,8 @@
 use crate::comparator::{Comparator, Range};
 use crate::database::Database;
-use crate::row::Row;
-use crate::schema::Schema;
+
 use crate::storage::UpdateMode;
+use crate::table::{Row, Schema};
 use crate::vault_error::VaultError;
 
 impl Database {

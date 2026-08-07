@@ -1,11 +1,11 @@
-use crate::cell::{Cell, CellType};
 use crate::comparator::Comparator;
 use crate::condition::Condition;
-use crate::named_cell::NamedCell;
+
 use crate::parser::{Parser, SpannedToken};
-use crate::row::Column;
+
+use crate::table::{Cell, CellType, Column, NamedCell, ValueType};
 use crate::token::{Keyword, Token};
-use crate::value_type::ValueType;
+
 use crate::vault_error::{ParsingError, VaultError};
 
 impl Parser {

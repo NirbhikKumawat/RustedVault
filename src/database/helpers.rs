@@ -1,7 +1,5 @@
 use crate::database::Database;
-use crate::named_cell::NamedCell;
-use crate::row::{Column, Row};
-use crate::schema::Schema;
+use crate::table::{Column, NamedCell, Row, Schema};
 use crate::vault_error::{DatabaseError, VaultError};
 
 impl Database {
@@ -69,5 +67,19 @@ impl Database {
             }
         }
         Ok(())
+    }
+    pub(super) fn filter_columns(
+        indices: &Vec<usize>,
+        mut rows: Vec<Row>,
+    ) -> Result<Vec<Row>, VaultError> {
+        let mut filtered = Vec::new();
+        for row in rows.iter_mut() {
+            let mut rf = Vec::with_capacity(indices.len());
+            for idx in indices {
+                rf.push(row.value[*idx].take());
+            }
+            filtered.push(Row::new(rf));
+        }
+        Ok(filtered)
     }
 }

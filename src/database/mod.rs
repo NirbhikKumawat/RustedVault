@@ -3,8 +3,8 @@ pub mod helpers;
 pub mod planner;
 pub mod transaction;
 
-use crate::schema::Schema;
 use crate::storage::KeyValue;
+use crate::table::Schema;
 use crate::vault_error::VaultError;
 use std::collections::HashMap;
 

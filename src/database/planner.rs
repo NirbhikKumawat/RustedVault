@@ -1,8 +1,9 @@
 use crate::comparator::{Comparator, Range};
 use crate::database::Database;
 use crate::execution_plan::ExecutionPlan;
-use crate::named_cell::NamedCell;
+
 use crate::parser::StmtSelect;
+use crate::table::NamedCell;
 use crate::vault_error::{DatabaseError, VaultError};
 
 impl Database {

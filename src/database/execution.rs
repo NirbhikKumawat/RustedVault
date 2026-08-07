@@ -1,9 +1,10 @@
+use crate::comparator::{Comparator, Range};
 use crate::database::Database;
 use crate::execution_plan::ExecutionPlan;
 use crate::parser::{StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts};
-use crate::row::Row;
-use crate::schema::Schema;
+
 use crate::sql_result::SQLResult;
+use crate::table::{Row, Schema};
 use crate::vault_error::{DatabaseError, SchemaError, VaultError};
 
 impl Database {
@@ -41,19 +42,27 @@ impl Database {
             stmt.cols = schema.cols.iter().map(|c| c.name.clone()).collect();
         }
         let indices = Self::lookup_columns(&schema.cols, &stmt.cols)?;
-        match self.plan_select_query(stmt)? {
-            ExecutionPlan::FullTableScan => panic!("full table scan"),
+        let rows = match self.plan_select_query(stmt)? {
+            ExecutionPlan::FullTableScan => {
+                let start_cmp = Comparator::GreaterThanOrEqual;
+                let stop_cmp = Comparator::LessThanOrEqual;
+                let start = vec![None; schema.cols.len()];
+                let stop = vec![None; schema.cols.len()];
+                let range = Range {
+                    stop,
+                    start,
+                    start_cmp,
+                    stop_cmp,
+                };
+                self.range(&schema, range)?
+            }
             ExecutionPlan::PointQuery(mut row) => {
                 self.select(&schema, &mut row)?;
-                let mut rf = Vec::with_capacity(indices.len());
-                for i in indices {
-                    rf.push(row.value[i].take());
-                }
-
-                Ok(vec![Row::new(rf)])
+                vec![row]
             }
-            ExecutionPlan::RangeScan(range) => self.range(&schema, range),
-        }
+            ExecutionPlan::RangeScan(range) => self.range(&schema, range)?,
+        };
+        Self::filter_columns(&indices, rows)
     }
     fn exec_insert(&mut self, stmt: StmtInsert) -> Result<usize, VaultError> {
         let schema = self.get_schema(stmt.table)?;

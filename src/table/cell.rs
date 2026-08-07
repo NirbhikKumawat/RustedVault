@@ -1,12 +1,6 @@
-pub(crate) use crate::cell_type::CellType;
-use crate::value_type::ValueType;
+use crate::table::{Cell, CellType, ValueType};
 use crate::vault_error::{CellError, VaultError};
-use serde::{Deserialize, Serialize};
 
-#[derive(PartialEq, Debug, Serialize, Deserialize, Clone)]
-pub struct Cell {
-    pub value: CellType,
-}
 impl Cell {
     pub fn new(value: CellType) -> Self {
         Self { value }

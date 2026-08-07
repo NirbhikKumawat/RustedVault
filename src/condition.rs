@@ -1,5 +1,5 @@
-use crate::cell::Cell;
 use crate::comparator::Comparator;
+use crate::table::Cell;
 
 #[derive(Debug, PartialEq)]
 pub struct Condition {

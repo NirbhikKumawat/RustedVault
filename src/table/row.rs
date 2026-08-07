@@ -1,34 +1,10 @@
-use crate::cell::Cell;
-use crate::schema::Schema;
-use crate::value_type::ValueType;
+use crate::table::{Cell, Row, Schema};
 use crate::vault_error::{EncodingError, SchemaError, VaultError};
-use serde::{Deserialize, Serialize};
 
-#[derive(Debug, PartialEq, Clone)]
-pub struct Row {
-    pub(crate) value: Vec<Option<Cell>>,
-}
 impl Row {
     pub fn new(value: Vec<Option<Cell>>) -> Self {
         Self { value }
     }
-}
-#[derive(PartialEq, Debug, Serialize, Deserialize, Clone)]
-pub struct Column {
-    pub(crate) name: String,
-    col_type: ValueType,
-}
-
-impl Column {
-    pub fn new(name: String, col_type: ValueType) -> Self {
-        Self { name, col_type }
-    }
-    pub fn col_type(&self) -> &ValueType {
-        &self.col_type
-    }
-}
-
-impl Row {
     fn check_row_length(&self, schema: &Schema) -> Result<(), VaultError> {
         if self.value.len() != schema.cols.len() {
             return Err(VaultError::SchemaError(SchemaError::InvalidRowLength {
@@ -152,10 +128,11 @@ impl Row {
         Ok(())
     }
 }
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::cell::CellType;
+    use crate::table::{CellType, Column, ValueType};
 
     fn mock_schema() -> Schema {
         Schema {
