@@ -1,11 +1,12 @@
 pub mod lexer;
 pub mod parser_helpers;
 pub mod parser_stmts;
+pub mod token;
 
+use crate::parser::token::Token;
 pub(crate) use crate::sql_statements::{
     StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts,
 };
-use crate::token::Token;
 
 pub struct Parser {
     tokens: Vec<SpannedToken>,

@@ -27,7 +27,7 @@ pub struct StmtUpdate {
 #[derive(Debug, PartialEq)]
 pub struct StmtDelete {
     pub(crate) table: String,
-    pub(crate) keys: Vec<NamedCell>,
+    pub(crate) keys: Vec<Condition>,
 }
 #[derive(Debug, PartialEq)]
 pub enum Stmts {

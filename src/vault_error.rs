@@ -1,5 +1,5 @@
+use crate::parser::token::Keyword;
 use crate::table::ValueType;
-use crate::token::Keyword;
 
 #[derive(Debug, thiserror::Error)]
 pub enum KeyValueError {

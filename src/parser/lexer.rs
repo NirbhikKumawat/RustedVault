@@ -1,6 +1,6 @@
 use crate::comparator::Comparator;
+use crate::parser::token::{Keyword, Token};
 use crate::parser::{Lexer, SpannedToken};
-use crate::token::{Keyword, Token};
 use crate::vault_error::{ParsingError, VaultError};
 
 impl Lexer {

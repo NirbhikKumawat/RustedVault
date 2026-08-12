@@ -1,11 +1,8 @@
 use crate::comparator::Comparator;
 use crate::condition::Condition;
-
+use crate::parser::token::{Keyword, Token};
 use crate::parser::{Parser, SpannedToken};
-
 use crate::table::{Cell, CellType, Column, NamedCell, ValueType};
-use crate::token::{Keyword, Token};
-
 use crate::vault_error::{ParsingError, VaultError};
 
 impl Parser {

@@ -9,5 +9,4 @@ pub mod sql_result;
 pub mod sql_statements;
 pub mod storage;
 pub mod table;
-pub mod token;
 pub mod vault_error;

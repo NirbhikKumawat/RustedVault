@@ -1,7 +1,7 @@
+use crate::parser::token::{Keyword, Token};
 use crate::parser::{
     Parser, SpannedToken, StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts,
 };
-use crate::token::{Keyword, Token};
 use crate::vault_error::{ParsingError, VaultError};
 
 impl Parser {
@@ -77,7 +77,13 @@ impl Parser {
         self.expect_keyword(Keyword::DELETE)?;
         self.expect_keyword(Keyword::FROM)?;
         let table = self.expect_identifier()?;
-        let keys = self.parse_where()?;
+        let keys = match self.current() {
+            Some(SpannedToken {
+                kind: Token::Keyword(Keyword::WHERE),
+                ..
+            }) => self.parse_where_select()?,
+            _ => Vec::new(),
+        };
         Ok(StmtDelete { table, keys })
     }
     fn parse_create_table(&mut self) -> Result<StmtCreateTable, VaultError> {
@@ -225,10 +231,11 @@ mod tests {
         let ast = parse_sql(sql);
         let expected = StmtDelete {
             table: "tbl".to_string(),
-            keys: vec![NamedCell::new(
-                "id".to_string(),
-                Cell::new(CellType::TypeI64(1)),
-            )],
+            keys: vec![Condition {
+                cmp: Comparator::Equal,
+                column: "id".to_string(),
+                value: Cell::new(CellType::TypeI64(1)),
+            }],
         };
         match ast {
             Stmts::Delete(delete) => {

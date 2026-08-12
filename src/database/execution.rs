@@ -101,10 +101,37 @@ impl Database {
         }
     }
     fn exec_delete(&mut self, stmt: StmtDelete) -> Result<usize, VaultError> {
-        let schema = self.get_schema(stmt.table)?;
-        let row = Self::make_pkey(&schema, &stmt.keys)?;
+        let schema = self.get_schema(stmt.table.clone())?;
+        /*let row = Self::make_pkey(&schema, &stmt.keys)?;
         let deleted = self.delete(&schema, &row)?;
-        if deleted { Ok(1) } else { Ok(0) }
+        if deleted { Ok(1) } else { Ok(0) }*/
+        let rows = match self.plan_delete_query(stmt)? {
+            ExecutionPlan::FullTableScan => {
+                let start_cmp = Comparator::GreaterThanOrEqual;
+                let stop_cmp = Comparator::LessThanOrEqual;
+                let start = vec![None; schema.cols.len()];
+                let stop = vec![None; schema.cols.len()];
+                let range = Range {
+                    stop,
+                    start,
+                    start_cmp,
+                    stop_cmp,
+                };
+                self.range(&schema, range)?
+            }
+            ExecutionPlan::PointQuery(mut row) => {
+                self.select(&schema, &mut row)?;
+                vec![row]
+            }
+            ExecutionPlan::RangeScan(range) => self.range(&schema, range)?,
+        };
+        let mut deleted = 0;
+        for row in rows {
+            if self.delete(&schema, &row)? {
+                deleted += 1;
+            }
+        }
+        Ok(deleted)
     }
 
     fn exec_create_table(&mut self, stmt: StmtCreateTable) -> Result<usize, VaultError> {
