@@ -1,11 +1,14 @@
 use crate::comparator::{Comparator, Range};
 use crate::database::Database;
+use crate::errors::VaultError;
+use crate::errors::database::DatabaseError;
+use crate::errors::schema::SchemaError;
 use crate::execution_plan::ExecutionPlan;
-use crate::parser::{StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts};
-
+use crate::parser::sql_statements::{
+    StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts,
+};
 use crate::sql_result::SQLResult;
 use crate::table::{Row, Schema};
-use crate::vault_error::{DatabaseError, SchemaError, VaultError};
 
 impl Database {
     pub fn exec_sql(&mut self, stmt: Stmts) -> Result<SQLResult, VaultError> {
@@ -102,9 +105,6 @@ impl Database {
     }
     fn exec_delete(&mut self, stmt: StmtDelete) -> Result<usize, VaultError> {
         let schema = self.get_schema(stmt.table.clone())?;
-        /*let row = Self::make_pkey(&schema, &stmt.keys)?;
-        let deleted = self.delete(&schema, &row)?;
-        if deleted { Ok(1) } else { Ok(0) }*/
         let rows = match self.plan_delete_query(stmt)? {
             ExecutionPlan::FullTableScan => {
                 let start_cmp = Comparator::GreaterThanOrEqual;
@@ -154,7 +154,7 @@ impl Database {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::parser::{Lexer, Parser, Stmts};
+    use crate::parser::{Lexer, Parser};
     use crate::storage::KeyValue;
     use std::fs;
 

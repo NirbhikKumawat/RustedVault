@@ -1,10 +1,10 @@
 use crate::comparator::{Comparator, Range};
 use crate::database::Database;
+use crate::errors::VaultError;
+use crate::errors::database::DatabaseError;
 use crate::execution_plan::ExecutionPlan;
-
-use crate::parser::{StmtDelete, StmtSelect};
+use crate::parser::sql_statements::{StmtDelete, StmtSelect};
 use crate::table::NamedCell;
-use crate::vault_error::{DatabaseError, VaultError};
 
 impl Database {
     pub(super) fn plan_delete_query(

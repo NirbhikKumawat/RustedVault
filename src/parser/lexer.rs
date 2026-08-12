@@ -1,7 +1,8 @@
 use crate::comparator::Comparator;
+use crate::errors::VaultError;
+use crate::errors::parsing::ParsingError;
 use crate::parser::token::{Keyword, Token};
 use crate::parser::{Lexer, SpannedToken};
-use crate::vault_error::{ParsingError, VaultError};
 
 impl Lexer {
     pub fn tokenize(&mut self) -> Result<Vec<SpannedToken>, VaultError> {

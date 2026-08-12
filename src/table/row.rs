@@ -1,5 +1,7 @@
+use crate::errors::VaultError;
+use crate::errors::encoding::EncodingError;
+use crate::errors::schema::SchemaError;
 use crate::table::{Cell, Row, Schema};
-use crate::vault_error::{EncodingError, SchemaError, VaultError};
 
 impl Row {
     pub fn new(value: Vec<Option<Cell>>) -> Self {

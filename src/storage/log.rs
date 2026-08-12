@@ -1,5 +1,6 @@
+use crate::errors::VaultError;
+use crate::errors::log::LogError;
 use crate::storage::{Entry, Log};
-use crate::vault_error::{LogError, VaultError};
 use std::fs::OpenOptions;
 use std::io::{Seek, SeekFrom, Write};
 

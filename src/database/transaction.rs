@@ -1,9 +1,8 @@
 use crate::comparator::{Comparator, Range};
 use crate::database::Database;
-
+use crate::errors::VaultError;
 use crate::storage::UpdateMode;
 use crate::table::{Row, Schema};
-use crate::vault_error::VaultError;
 
 impl Database {
     pub(super) fn select(&self, schema: &Schema, row: &mut Row) -> Result<(), VaultError> {

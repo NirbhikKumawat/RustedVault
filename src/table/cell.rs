@@ -1,5 +1,6 @@
+use crate::errors::VaultError;
+use crate::errors::cell::CellError;
 use crate::table::{Cell, CellType, ValueType};
-use crate::vault_error::{CellError, VaultError};
 
 impl Cell {
     pub fn new(value: CellType) -> Self {

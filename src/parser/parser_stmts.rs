@@ -1,8 +1,10 @@
-use crate::parser::token::{Keyword, Token};
-use crate::parser::{
-    Parser, SpannedToken, StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts,
+use crate::errors::VaultError;
+use crate::errors::parsing::ParsingError;
+use crate::parser::sql_statements::{
+    StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts,
 };
-use crate::vault_error::{ParsingError, VaultError};
+use crate::parser::token::{Keyword, Token};
+use crate::parser::{Parser, SpannedToken};
 
 impl Parser {
     pub fn parse_stmt(&mut self) -> Result<Stmts, VaultError> {

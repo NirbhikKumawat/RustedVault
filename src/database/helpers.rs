@@ -1,6 +1,7 @@
 use crate::database::Database;
+use crate::errors::VaultError;
+use crate::errors::database::DatabaseError;
 use crate::table::{Column, NamedCell, Row, Schema};
-use crate::vault_error::{DatabaseError, VaultError};
 
 impl Database {
     pub(super) fn get_schema(&mut self, table: String) -> Result<Schema, VaultError> {

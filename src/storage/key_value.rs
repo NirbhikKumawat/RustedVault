@@ -1,5 +1,6 @@
+use crate::errors::VaultError;
+use crate::errors::key_value::KeyValueError;
 use crate::storage::{Entry, KeyValue, Log, UpdateMode};
-use crate::vault_error::{KeyValueError, VaultError};
 use std::io::ErrorKind;
 
 impl KeyValue {

@@ -1,9 +1,10 @@
 use crate::comparator::Comparator;
 use crate::condition::Condition;
+use crate::errors::VaultError;
+use crate::errors::parsing::ParsingError;
 use crate::parser::token::{Keyword, Token};
 use crate::parser::{Parser, SpannedToken};
 use crate::table::{Cell, CellType, Column, NamedCell, ValueType};
-use crate::vault_error::{ParsingError, VaultError};
 
 impl Parser {
     pub(super) fn parse_where(&mut self) -> Result<Vec<NamedCell>, VaultError> {

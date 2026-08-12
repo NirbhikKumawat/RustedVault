@@ -1,5 +1,6 @@
+use crate::errors::VaultError;
+use crate::errors::entry::EntryError;
 use crate::storage::Entry;
-use crate::vault_error::{EntryError, VaultError};
 use crc32fast::Hasher;
 use std::io::Read;
 
@@ -72,8 +73,8 @@ impl Entry {
 
 #[cfg(test)]
 mod tests {
+    use crate::errors::VaultError;
     use crate::storage::Entry;
-    use crate::vault_error::VaultError;
     use std::io::ErrorKind;
 
     #[test]
