@@ -10,7 +10,7 @@ pub struct StmtSelect {
 #[derive(Debug, PartialEq)]
 pub struct StmtInsert {
     pub(crate) table: String,
-    pub(crate) vals: Vec<Cell>,
+    pub(crate) vals: Vec<Vec<Cell>>,
 }
 #[derive(Debug, PartialEq)]
 pub struct StmtCreateTable {

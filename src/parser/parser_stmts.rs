@@ -62,9 +62,8 @@ impl Parser {
         self.expect_keyword(Keyword::INTO)?;
         let table = self.expect_identifier()?;
         self.expect_keyword(Keyword::VALUES)?;
-        self.expect_lparen()?;
-        let vals = self.expect_comma_lists(Self::expect_value)?;
-        self.expect_rparen()?;
+        let vals = self.expect_comma_lists(Self::expect_insert_values)?;
+
         Ok(StmtInsert { table, vals })
     }
     fn parse_update(&mut self) -> Result<StmtUpdate, VaultError> {
@@ -189,11 +188,11 @@ mod tests {
         let ast = parse_sql(sql);
         let expected = StmtInsert {
             table: "tbl".to_string(),
-            vals: vec![
+            vals: vec![vec![
                 Cell::new(CellType::TypeStr("x".to_string())),
                 Cell::new(CellType::TypeI64(42)),
                 Cell::new(CellType::TypeStr("y".to_string())),
-            ],
+            ]],
         };
         match ast {
             Stmts::Insert(insert) => {

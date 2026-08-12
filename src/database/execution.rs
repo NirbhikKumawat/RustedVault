@@ -69,28 +69,36 @@ impl Database {
     }
     fn exec_insert(&mut self, stmt: StmtInsert) -> Result<usize, VaultError> {
         let schema = self.get_schema(stmt.table)?;
-        if schema.cols.len() != stmt.vals.len() {
+        /*if schema.cols.len() != stmt.vals.len() {
             return Err(VaultError::SchemaError(SchemaError::InvalidRowLength {
                 expected: schema.cols.len(),
                 actual: stmt.vals.len(),
             }));
-        }
-        let mut row = schema.new_row();
-        for (i, val) in stmt.vals.into_iter().enumerate() {
-            let col = &schema.cols[i];
-            if val.value.get_type() != col.col_type() {
-                return Err(VaultError::SchemaError(SchemaError::InvalidColType {
-                    expected: col.col_type().clone(),
-                    actual: val.value.get_type().clone(),
+        }*/
+        let mut inserted = 0;
+        for vals in stmt.vals.into_iter() {
+            if schema.cols.len() != vals.len() {
+                return Err(VaultError::SchemaError(SchemaError::InvalidRowLength {
+                    expected: schema.cols.len(),
+                    actual: vals.len(),
                 }));
             }
-            row.value[i] = Some(val);
+            let mut row = schema.new_row();
+            for (i, val) in vals.into_iter().enumerate() {
+                let col = &schema.cols[i];
+                if val.value.get_type() != col.col_type() {
+                    return Err(VaultError::SchemaError(SchemaError::InvalidColType {
+                        expected: col.col_type().clone(),
+                        actual: val.value.get_type().clone(),
+                    }));
+                }
+                row.value[i] = Some(val);
+            }
+            if self.insert(&schema, &row)? {
+                inserted += 1;
+            }
         }
-        if self.insert(&schema, &row)? {
-            Ok(1)
-        } else {
-            Ok(0)
-        }
+        Ok(inserted)
     }
     fn exec_update(&mut self, stmt: StmtUpdate) -> Result<usize, VaultError> {
         let schema = self.get_schema(stmt.table)?;

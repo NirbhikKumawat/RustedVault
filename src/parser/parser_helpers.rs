@@ -117,6 +117,12 @@ impl Parser {
         self.expect_rparen()?;
         Ok(pkeys)
     }
+    pub(super) fn expect_insert_values(&mut self) -> Result<Vec<Cell>, VaultError> {
+        self.expect_lparen()?;
+        let vals = self.expect_comma_lists(Self::expect_value)?;
+        self.expect_rparen()?;
+        Ok(vals)
+    }
     pub(super) fn expect_value(&mut self) -> Result<Cell, VaultError> {
         match self.current() {
             Some(SpannedToken {

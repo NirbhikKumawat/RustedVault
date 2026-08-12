@@ -78,19 +78,10 @@ impl KeyValue {
         mode: UpdateMode,
     ) -> Result<bool, VaultError> {
         let k = key.clone();
-        match mode {
-            UpdateMode::Insert => match self.keys.binary_search(&key) {
-                Ok(_) => Ok(false),
-                Err(index) => {
-                    self.log.write(&Entry::new(&k, &value, false))?;
-                    self.keys.insert(index, key);
-                    self.vals.insert(index, value);
-                    Ok(true)
-                }
-            },
-            UpdateMode::Update => match self.keys.binary_search(&key) {
-                Err(_) => Ok(false),
-                Ok(index) => {
+        match self.keys.binary_search(&key) {
+            Ok(index) => match mode {
+                UpdateMode::Insert => Ok(false),
+                _ => {
                     if self.vals[index] == value {
                         Ok(false)
                     } else {
@@ -100,17 +91,9 @@ impl KeyValue {
                     }
                 }
             },
-            UpdateMode::Upsert => match self.keys.binary_search(&key) {
-                Ok(index) => {
-                    if self.vals[index] == value {
-                        Ok(false)
-                    } else {
-                        self.log.write(&Entry::new(&k, &value, false))?;
-                        self.vals[index] = value;
-                        Ok(true)
-                    }
-                }
-                Err(index) => {
+            Err(index) => match mode {
+                UpdateMode::Update => Ok(false),
+                _ => {
                     self.log.write(&Entry::new(&k, &value, false))?;
                     self.keys.insert(index, key);
                     self.vals.insert(index, value);
