@@ -1,6 +1,7 @@
 pub mod execution;
 pub mod helpers;
 pub mod planner;
+pub mod sql_result;
 pub mod transaction;
 
 use crate::errors::VaultError;

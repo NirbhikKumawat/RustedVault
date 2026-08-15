@@ -6,6 +6,5 @@ pub mod database;
 pub mod errors;
 pub mod execution_plan;
 pub mod parser;
-pub mod sql_result;
 pub mod storage;
 pub mod table;
