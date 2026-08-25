@@ -4,10 +4,10 @@ use crate::database::sql_result::SQLResult;
 use crate::errors::VaultError;
 use crate::errors::database::DatabaseError;
 use crate::errors::schema::SchemaError;
-use crate::execution_plan::ExecutionPlan;
 use crate::parser::sql_statements::{
     StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts,
 };
+use crate::planner::ExecutionPlan;
 use crate::table::{Row, Schema};
 
 impl Database {

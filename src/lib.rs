@@ -4,7 +4,7 @@ pub mod comparator;
 pub mod condition;
 pub mod database;
 pub mod errors;
-pub mod execution_plan;
 pub mod parser;
+pub mod planner;
 pub mod storage;
 pub mod table;
