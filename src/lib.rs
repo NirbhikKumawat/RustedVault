@@ -1,6 +1,5 @@
 pub mod btree;
 pub mod cli;
-pub mod comparator;
 pub mod condition;
 pub mod database;
 pub mod errors;

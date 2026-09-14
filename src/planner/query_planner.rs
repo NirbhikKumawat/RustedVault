@@ -1,8 +1,7 @@
-use crate::comparator::{Comparator, Range};
-use crate::condition::Condition;
+use crate::condition::{Comparator, Condition, Range};
 use crate::database::Database;
-use crate::errors::database::DatabaseError;
 use crate::errors::VaultError;
+use crate::errors::database::DatabaseError;
 use crate::parser::sql_statements::StmtSelect;
 use crate::planner::{ExecutionPlan, QueryPlan};
 use crate::table::{NamedCell, Schema};

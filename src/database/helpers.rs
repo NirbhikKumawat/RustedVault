@@ -1,6 +1,8 @@
+use crate::condition::{Comparator, Range, compare};
 use crate::database::Database;
 use crate::errors::VaultError;
 use crate::errors::database::DatabaseError;
+use crate::planner::{ExecutionPlan, QueryPlan};
 use crate::table::{Column, NamedCell, Row, Schema};
 
 impl Database {
@@ -82,5 +84,54 @@ impl Database {
             filtered.push(Row::new(rf));
         }
         Ok(filtered)
+    }
+    pub(super) fn exec_select_plan(
+        &mut self,
+        execution_plan: ExecutionPlan,
+        schema: &Schema,
+    ) -> Result<Vec<Row>, VaultError> {
+        match execution_plan {
+            ExecutionPlan::FullTableScan => {
+                let start_cmp = Comparator::GreaterThanOrEqual;
+                let stop_cmp = Comparator::LessThanOrEqual;
+                let start = vec![None; schema.cols.len()];
+                let stop = vec![None; schema.cols.len()];
+                let range = Range {
+                    stop,
+                    start,
+                    start_cmp,
+                    stop_cmp,
+                };
+                Ok(self.range(schema, range)?)
+            }
+            ExecutionPlan::PointQuery(mut row) => {
+                self.select(schema, &mut row)?;
+                Ok(vec![row])
+            }
+            ExecutionPlan::RangeScan(range) => Ok(self.range(schema, range)?),
+        }
+    }
+    pub(super) fn exec_select_query_plan(
+        &mut self,
+        query: QueryPlan,
+        schema: &Schema,
+    ) -> Result<Vec<Row>, VaultError> {
+        let execution_plan = query.data_plan;
+        let rows = self.exec_select_plan(execution_plan, schema)?;
+        let keys = query.condition;
+        let mut ans = Vec::new();
+        for row in rows {
+            let mut matches = true;
+            for key in &keys {
+                if !compare(schema, &row, key) {
+                    matches = false;
+                    break;
+                }
+            }
+            if matches {
+                ans.push(row);
+            }
+        }
+        Ok(ans)
     }
 }

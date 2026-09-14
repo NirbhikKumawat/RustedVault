@@ -1,4 +1,3 @@
-use crate::condition::Condition;
 use crate::table::{Cell, Row, Schema};
 
 #[derive(Debug, PartialEq, Clone)]
@@ -18,7 +17,7 @@ pub struct Range {
 
 pub fn compare(schema: &Schema, row: &Row, key: &Condition) -> bool {
     let column = &key.column;
-    let idx = schema.get_col_idx(&column);
+    let idx = schema.get_col_idx(column);
     let cmp = &key.cmp;
     let value = &key.value;
 
@@ -32,4 +31,10 @@ pub fn compare(schema: &Schema, row: &Row, key: &Condition) -> bool {
         },
         _ => false,
     }
+}
+#[derive(Debug, PartialEq)]
+pub struct Condition {
+    pub column: String,
+    pub cmp: Comparator,
+    pub value: Cell,
 }

@@ -1,4 +1,4 @@
-use crate::comparator::Comparator;
+use crate::condition::Comparator;
 use std::fmt::Display;
 
 #[derive(Debug, PartialEq)]

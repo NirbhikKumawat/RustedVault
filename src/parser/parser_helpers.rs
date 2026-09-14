@@ -1,5 +1,4 @@
-use crate::comparator::Comparator;
-use crate::condition::Condition;
+use crate::condition::{Comparator, Condition};
 use crate::errors::VaultError;
 use crate::errors::parsing::ParsingError;
 use crate::parser::token::{Keyword, Token};

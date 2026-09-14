@@ -9,17 +9,9 @@ impl Schema {
         Row { value }
     }
     pub fn get_col_idx(&self, column: &String) -> Option<usize> {
-        if let Some(idx) = self.cols.iter().position(|x| x.name == *column) {
-            Some(idx)
-        } else {
-            None
-        }
+        self.cols.iter().position(|x| x.name == *column)
     }
     pub fn is_pkey(&self, idx: usize) -> bool {
-        if self.pkey.contains(&idx) {
-            true
-        } else {
-            false
-        }
+        self.pkey.contains(&idx)
     }
 }

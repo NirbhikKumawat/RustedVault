@@ -1,4 +1,4 @@
-use crate::comparator::{Comparator, Range};
+use crate::condition::{Comparator, Range};
 use crate::database::Database;
 use crate::errors::VaultError;
 use crate::storage::UpdateMode;

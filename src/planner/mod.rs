@@ -1,7 +1,6 @@
 pub mod query_planner;
 
-use crate::comparator::Range;
-use crate::condition::Condition;
+use crate::condition::{Condition, Range};
 use crate::table::Row;
 
 pub enum ExecutionPlan {

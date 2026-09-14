@@ -5,7 +5,6 @@ pub mod schema;
 pub mod types;
 
 use serde::{Deserialize, Serialize};
-use std::fmt::Display;
 
 #[derive(Debug, PartialEq, Clone, Serialize, Deserialize)]
 pub enum ValueType {

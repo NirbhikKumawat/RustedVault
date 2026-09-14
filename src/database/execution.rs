@@ -1,4 +1,4 @@
-use crate::comparator::{Comparator, Range, compare};
+use crate::condition::{Comparator, Range};
 use crate::database::Database;
 use crate::database::sql_result::SQLResult;
 use crate::errors::VaultError;
@@ -7,8 +7,8 @@ use crate::errors::schema::SchemaError;
 use crate::parser::sql_statements::{
     StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts,
 };
+use crate::planner::ExecutionPlan;
 use crate::planner::query_planner::plan_select_query;
-use crate::planner::{ExecutionPlan, QueryPlan};
 use crate::table::{Row, Schema};
 
 impl Database {
@@ -40,55 +40,7 @@ impl Database {
         };
         Ok(SQLResult::new(updated, header, values))
     }
-    fn exec_select_plan(
-        &mut self,
-        execution_plan: ExecutionPlan,
-        schema: &Schema,
-    ) -> Result<Vec<Row>, VaultError> {
-        match execution_plan {
-            ExecutionPlan::FullTableScan => {
-                let start_cmp = Comparator::GreaterThanOrEqual;
-                let stop_cmp = Comparator::LessThanOrEqual;
-                let start = vec![None; schema.cols.len()];
-                let stop = vec![None; schema.cols.len()];
-                let range = Range {
-                    stop,
-                    start,
-                    start_cmp,
-                    stop_cmp,
-                };
-                Ok(self.range(schema, range)?)
-            }
-            ExecutionPlan::PointQuery(mut row) => {
-                self.select(schema, &mut row)?;
-                Ok(vec![row])
-            }
-            ExecutionPlan::RangeScan(range) => Ok(self.range(schema, range)?),
-        }
-    }
-    fn exec_select_query_plan(
-        &mut self,
-        query: QueryPlan,
-        schema: &Schema,
-    ) -> Result<Vec<Row>, VaultError> {
-        let execution_plan = query.data_plan;
-        let rows = self.exec_select_plan(execution_plan, schema)?;
-        let keys = query.condition;
-        let mut ans = Vec::new();
-        for row in rows {
-            let mut matches = true;
-            for key in &keys {
-                if !compare(schema, &row, key) {
-                    matches = false;
-                    break;
-                }
-            }
-            if matches {
-                ans.push(row);
-            }
-        }
-        Ok(ans)
-    }
+
     fn exec_select(&mut self, mut stmt: StmtSelect) -> Result<Vec<Row>, VaultError> {
         let schema = self.get_schema(stmt.table.clone())?;
         if stmt.cols.is_empty() {

@@ -126,9 +126,7 @@ impl Parser {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    use crate::comparator::Comparator;
-    use crate::condition::Condition;
+    use crate::condition::{Comparator, Condition};
     use crate::parser::Lexer;
     use crate::table::{Cell, CellType, Column, NamedCell, ValueType};
 
