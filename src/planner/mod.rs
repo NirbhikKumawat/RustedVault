@@ -1,3 +1,5 @@
+pub mod query_planner;
+
 use crate::comparator::Range;
 use crate::condition::Condition;
 use crate::table::Row;
@@ -8,6 +10,14 @@ pub enum ExecutionPlan {
     FullTableScan,
 }
 pub struct QueryPlan {
-    data_plan: ExecutionPlan,
-    condition: Vec<Condition>,
+    pub(crate) data_plan: ExecutionPlan,
+    pub(crate) condition: Vec<Condition>,
+}
+impl QueryPlan {
+    pub fn new(data_plan: ExecutionPlan, condition: Vec<Condition>) -> Self {
+        Self {
+            data_plan,
+            condition,
+        }
+    }
 }

@@ -1,4 +1,4 @@
-use crate::comparator::{Comparator, Range};
+use crate::comparator::{Comparator, Range, compare};
 use crate::database::Database;
 use crate::database::sql_result::SQLResult;
 use crate::errors::VaultError;
@@ -7,7 +7,8 @@ use crate::errors::schema::SchemaError;
 use crate::parser::sql_statements::{
     StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts,
 };
-use crate::planner::ExecutionPlan;
+use crate::planner::query_planner::plan_select_query;
+use crate::planner::{ExecutionPlan, QueryPlan};
 use crate::table::{Row, Schema};
 
 impl Database {
@@ -39,13 +40,12 @@ impl Database {
         };
         Ok(SQLResult::new(updated, header, values))
     }
-    fn exec_select(&mut self, mut stmt: StmtSelect) -> Result<Vec<Row>, VaultError> {
-        let schema = self.get_schema(stmt.table.clone())?;
-        if stmt.cols.is_empty() {
-            stmt.cols = schema.cols.iter().map(|c| c.name.clone()).collect();
-        }
-        let indices = Self::lookup_columns(&schema.cols, &stmt.cols)?;
-        let rows = match self.plan_select_query(stmt)? {
+    fn exec_select_plan(
+        &mut self,
+        execution_plan: ExecutionPlan,
+        schema: &Schema,
+    ) -> Result<Vec<Row>, VaultError> {
+        match execution_plan {
             ExecutionPlan::FullTableScan => {
                 let start_cmp = Comparator::GreaterThanOrEqual;
                 let stop_cmp = Comparator::LessThanOrEqual;
@@ -57,14 +57,47 @@ impl Database {
                     start_cmp,
                     stop_cmp,
                 };
-                self.range(&schema, range)?
+                Ok(self.range(schema, range)?)
             }
             ExecutionPlan::PointQuery(mut row) => {
-                self.select(&schema, &mut row)?;
-                vec![row]
+                self.select(schema, &mut row)?;
+                Ok(vec![row])
             }
-            ExecutionPlan::RangeScan(range) => self.range(&schema, range)?,
-        };
+            ExecutionPlan::RangeScan(range) => Ok(self.range(schema, range)?),
+        }
+    }
+    fn exec_select_query_plan(
+        &mut self,
+        query: QueryPlan,
+        schema: &Schema,
+    ) -> Result<Vec<Row>, VaultError> {
+        let execution_plan = query.data_plan;
+        let rows = self.exec_select_plan(execution_plan, schema)?;
+        let keys = query.condition;
+        let mut ans = Vec::new();
+        for row in rows {
+            let mut matches = true;
+            for key in &keys {
+                if !compare(schema, &row, key) {
+                    matches = false;
+                    break;
+                }
+            }
+            if matches {
+                ans.push(row);
+            }
+        }
+        Ok(ans)
+    }
+    fn exec_select(&mut self, mut stmt: StmtSelect) -> Result<Vec<Row>, VaultError> {
+        let schema = self.get_schema(stmt.table.clone())?;
+        if stmt.cols.is_empty() {
+            stmt.cols = schema.cols.iter().map(|c| c.name.clone()).collect();
+        }
+
+        let indices = Self::lookup_columns(&schema.cols, &stmt.cols)?;
+        let query_plan = plan_select_query(&schema, stmt)?;
+        let rows = self.exec_select_query_plan(query_plan, &schema)?;
         Self::filter_columns(&indices, rows)
     }
     fn exec_insert(&mut self, stmt: StmtInsert) -> Result<usize, VaultError> {

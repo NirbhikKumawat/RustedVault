@@ -8,4 +8,18 @@ impl Schema {
         let value = (0..self.cols.len()).map(|_| None).collect();
         Row { value }
     }
+    pub fn get_col_idx(&self, column: &String) -> Option<usize> {
+        if let Some(idx) = self.cols.iter().position(|x| x.name == *column) {
+            Some(idx)
+        } else {
+            None
+        }
+    }
+    pub fn is_pkey(&self, idx: usize) -> bool {
+        if self.pkey.contains(&idx) {
+            true
+        } else {
+            false
+        }
+    }
 }

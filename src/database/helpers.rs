@@ -31,7 +31,7 @@ impl Database {
         }
         Ok(indices)
     }
-    pub(super) fn make_pkey(schema: &Schema, pkey: &[NamedCell]) -> Result<Row, VaultError> {
+    pub fn make_pkey(schema: &Schema, pkey: &[NamedCell]) -> Result<Row, VaultError> {
         if pkey.len() != schema.pkey.len() {
             return Err(VaultError::DatabaseError(DatabaseError::InvalidPKey));
         }
