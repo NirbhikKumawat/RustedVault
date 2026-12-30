@@ -4,9 +4,7 @@ use crate::database::sql_result::SQLResult;
 use crate::errors::VaultError;
 use crate::errors::database::DatabaseError;
 use crate::errors::schema::SchemaError;
-use crate::parser::sql_statements::{
-    StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts,
-};
+use crate::parser::sql_statements::{StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts};
 use crate::planner::ExecutionPlan;
 use crate::planner::query_planner::plan_select_query;
 use crate::table::{Row, Schema};
@@ -36,6 +34,10 @@ impl Database {
             }
             Stmts::Update(update) => {
                 updated = self.exec_update(update)?;
+            }
+            Stmts::ShowColumns(show_columns) => {
+                let schema = self.get_schema(show_columns.table)?;
+                header = schema.cols.iter().map(|c| c.name.clone()).collect();
             }
         };
         Ok(SQLResult::new(updated, header, values))

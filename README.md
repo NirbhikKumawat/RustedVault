@@ -25,6 +25,10 @@ UPDATE users SET username = "robert", level = 99 WHERE id = 2;
 ```sql
 DELETE FROM users WHERE id = 1;
 ```
+### Show Columns of the Table
+```sql
+SHOW COLUMNS FROM users;
+```
 
 ## Build and Run
 ```bash

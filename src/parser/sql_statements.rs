@@ -30,10 +30,15 @@ pub struct StmtDelete {
     pub(crate) keys: Vec<Condition>,
 }
 #[derive(Debug, PartialEq)]
+pub struct StmtShowColumns {
+    pub(crate) table: String,
+}
+#[derive(Debug, PartialEq)]
 pub enum Stmts {
     Select(StmtSelect),
     Insert(StmtInsert),
     CreateTable(StmtCreateTable),
     Update(StmtUpdate),
     Delete(StmtDelete),
+    ShowColumns(StmtShowColumns),
 }

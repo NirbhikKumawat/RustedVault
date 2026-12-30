@@ -215,6 +215,8 @@ impl Lexer {
             "primary" => Ok((Token::Keyword(Keyword::PRIMARY), start_line, start_col)),
             "key" => Ok((Token::Keyword(Keyword::KEY), start_line, start_col)),
             "and" => Ok((Token::Keyword(Keyword::AND), start_line, start_col)),
+            "show" => Ok((Token::Keyword(Keyword::SHOW), start_line, start_col)),
+            "columns" => Ok((Token::Keyword(Keyword::COLUMNS), start_line, start_col)),
             _ => Ok((Token::Identifier(result), start_line, start_col)),
         }
     }

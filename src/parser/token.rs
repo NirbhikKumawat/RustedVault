@@ -17,6 +17,8 @@ pub enum Keyword {
     PRIMARY,
     KEY,
     AND,
+    SHOW,
+    COLUMNS,
 }
 impl Display for Keyword {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -35,6 +37,8 @@ impl Display for Keyword {
             Keyword::PRIMARY => "PRIMARY",
             Keyword::KEY => "KEY",
             Keyword::AND => "AND",
+            Keyword::SHOW => "SHOW",
+            Keyword::COLUMNS => "COLUMNS",
         };
         write!(f, "{}", s)
     }
