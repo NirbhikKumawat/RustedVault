@@ -4,10 +4,6 @@ pub enum DatabaseError {
     ColumnNotFound { column: String },
     #[error("Table {table} already exists")]
     TableAlreadyExists { table: String },
-    #[error("Invalid number of primary keys")]
-    InvalidPKey,
-    #[error("Not a primary key")]
-    NotAPrimaryKey,
-    #[error("Primary key shouldn't be updated")]
-    PrimaryKeyUpdate,
+    #[error("Primary key {pkey} shouldn't be updated")]
+    PrimaryKeyUpdate { pkey: String },
 }

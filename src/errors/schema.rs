@@ -9,6 +9,10 @@ pub enum SchemaError {
         expected: ValueType,
         actual: ValueType,
     },
+    #[error("Invalid number of primary keys,expected {expected}, got {actual}")]
+    InvalidPKey { expected: usize, actual: usize },
+    #[error("No primary key {pkey} of type {ktype} found in the schema")]
+    NoPrimaryKeyFound { pkey: String, ktype: ValueType },
     #[error("Invalid length, ")]
     InvalidKey,
 }

@@ -6,7 +6,7 @@ use crate::parser::sql_statements::StmtSelect;
 use crate::planner::{ExecutionPlan, QueryPlan};
 use crate::table::{NamedCell, Schema};
 
-pub fn sort_condition(conditions: &mut Vec<Condition>) {
+pub fn sort_condition(_conditions: &mut Vec<Condition>) {
     todo!()
 }
 pub fn plan_select_query(schema: &Schema, stmt: StmtSelect) -> Result<QueryPlan, VaultError> {

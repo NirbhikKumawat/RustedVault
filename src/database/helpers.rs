@@ -2,6 +2,7 @@ use crate::condition::{Comparator, Range, compare};
 use crate::database::Database;
 use crate::errors::VaultError;
 use crate::errors::database::DatabaseError;
+use crate::errors::schema::SchemaError;
 use crate::planner::{ExecutionPlan, QueryPlan};
 use crate::table::{Column, NamedCell, Row, Schema};
 
@@ -35,7 +36,10 @@ impl Database {
     }
     pub fn make_pkey(schema: &Schema, pkey: &[NamedCell]) -> Result<Row, VaultError> {
         if pkey.len() != schema.pkey.len() {
-            return Err(VaultError::DatabaseError(DatabaseError::InvalidPKey));
+            return Err(VaultError::SchemaError(SchemaError::InvalidPKey {
+                expected: schema.pkey.len(),
+                actual: pkey.len(),
+            }));
         }
         let mut row = schema.new_row();
         for key in schema.pkey.iter() {
@@ -45,7 +49,10 @@ impl Database {
             }) {
                 row.value[*key] = Some(pkey[idx].value.clone());
             } else {
-                return Err(VaultError::DatabaseError(DatabaseError::NotAPrimaryKey));
+                return Err(VaultError::SchemaError(SchemaError::NoPrimaryKeyFound {
+                    pkey: col.name.clone(),
+                    ktype: col.col_type().clone(),
+                }));
             }
         }
         Ok(row)
@@ -60,7 +67,9 @@ impl Database {
                 expr.name == update.column && expr.col_type() == update.value.value.get_type()
             }) {
                 if schema.pkey.contains(&idx) {
-                    return Err(VaultError::DatabaseError(DatabaseError::PrimaryKeyUpdate));
+                    return Err(VaultError::DatabaseError(DatabaseError::PrimaryKeyUpdate {
+                        pkey: update.column.clone(),
+                    }));
                 }
                 row.value[idx] = Some(update.value.clone());
             } else {

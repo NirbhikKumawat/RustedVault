@@ -1,6 +1,8 @@
 use crate::errors::VaultError;
 use crate::errors::parsing::ParsingError;
-use crate::parser::sql_statements::{StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtShowColumns, StmtUpdate, Stmts};
+use crate::parser::sql_statements::{
+    StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtShowColumns, StmtUpdate, Stmts,
+};
 use crate::parser::token::{Keyword, Token};
 use crate::parser::{Parser, SpannedToken};
 
@@ -15,13 +17,16 @@ impl Parser {
                     Keyword::DELETE => Ok(Stmts::Delete(self.parse_delete()?)),
                     Keyword::CREATE => Ok(Stmts::CreateTable(self.parse_create_table()?)),
                     Keyword::SHOW => Ok(Stmts::ShowColumns(self.parse_show_columns()?)),
-                    _ => return Err(VaultError::ParsingError(ParsingError::InvalidStatement)),
+                    kw => {
+                        return Err(VaultError::ParsingError(ParsingError::UnExpectedKeyword {
+                            kw: kw.clone(),
+                        }));
+                    }
                 },
-                _ => return Err(VaultError::ParsingError(ParsingError::InvalidStatement)),
+                _ => return Err(VaultError::ParsingError(ParsingError::MissingKeyword)),
             },
             None => return Err(VaultError::ParsingError(ParsingError::EmptyStatement)),
         };
-        println!("{result:?}");
         match self.current() {
             Some(SpannedToken {
                 kind: Token::Semicolon,
@@ -30,7 +35,7 @@ impl Parser {
                 self.advance();
                 result
             }
-            _ => Err(VaultError::ParsingError(ParsingError::ExpectedSemicolon)),
+            _ => Err(VaultError::ParsingError(ParsingError::ExpectedEoS)),
         }
     }
     fn parse_select(&mut self) -> Result<StmtSelect, VaultError> {
@@ -125,7 +130,7 @@ impl Parser {
         self.expect_keyword(Keyword::COLUMNS)?;
         self.expect_keyword(Keyword::FROM)?;
         let table = self.expect_identifier()?;
-       Ok(StmtShowColumns{table})
+        Ok(StmtShowColumns { table })
     }
 }
 
@@ -273,7 +278,7 @@ mod tests {
     fn test_show_columns() {
         let sql = r#"SHOW COLUMNS FROM tbl;"#;
         let ast = parse_sql(sql);
-        let expected = StmtShowColumns{
+        let expected = StmtShowColumns {
             table: "tbl".to_string(),
         };
         match ast {

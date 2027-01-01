@@ -4,7 +4,9 @@ use crate::database::sql_result::SQLResult;
 use crate::errors::VaultError;
 use crate::errors::database::DatabaseError;
 use crate::errors::schema::SchemaError;
-use crate::parser::sql_statements::{StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts};
+use crate::parser::sql_statements::{
+    StmtCreateTable, StmtDelete, StmtInsert, StmtSelect, StmtUpdate, Stmts,
+};
 use crate::planner::ExecutionPlan;
 use crate::planner::query_planner::plan_select_query;
 use crate::table::{Row, Schema};
@@ -56,12 +58,6 @@ impl Database {
     }
     fn exec_insert(&mut self, stmt: StmtInsert) -> Result<usize, VaultError> {
         let schema = self.get_schema(stmt.table)?;
-        /*if schema.cols.len() != stmt.vals.len() {
-            return Err(VaultError::SchemaError(SchemaError::InvalidRowLength {
-                expected: schema.cols.len(),
-                actual: stmt.vals.len(),
-            }));
-        }*/
         let mut inserted = 0;
         for vals in stmt.vals.into_iter() {
             if schema.cols.len() != vals.len() {

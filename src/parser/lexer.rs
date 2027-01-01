@@ -121,6 +121,8 @@ impl Lexer {
                     return Err(VaultError::ParsingError(
                         ParsingError::UnrecognizedCharacter {
                             character: c as char,
+                            line: self.line,
+                            col: self.col,
                         },
                     ));
                 }
@@ -136,7 +138,10 @@ impl Lexer {
         loop {
             match self.current() {
                 None => {
-                    return Err(VaultError::ParsingError(ParsingError::UnterminatedString));
+                    return Err(VaultError::ParsingError(ParsingError::UnterminatedString {
+                        line: self.line,
+                        col: self.col,
+                    }));
                 }
                 Some(b'"') => {
                     self.advance();
@@ -172,12 +177,17 @@ impl Lexer {
                         return Err(VaultError::ParsingError(
                             ParsingError::InvalidIntegerCharacter {
                                 character: i as char,
+                                line: self.line,
+                                col: self.col,
                             },
                         ));
                     }
                 },
                 None => {
-                    return Err(VaultError::ParsingError(ParsingError::ExpectedSemicolon));
+                    return Err(VaultError::ParsingError(ParsingError::ExpectedSemicolon {
+                        line: self.line,
+                        col: self.col,
+                    }));
                 }
             }
         }
